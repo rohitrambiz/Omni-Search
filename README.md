@@ -11,7 +11,7 @@ OmniSearch is a search **and creation** workspace. Its core principle is source 
 - **Video:** reserved as a separate discovery and generation capability; not implemented yet.
 
 ### Provider architecture
-- Web search adapters: Google Programmable Search, Bing Web Search, Brave Search, Tavily, Exa and a configurable custom JSON search adapter.
+- Web search adapters: SerpApi-backed Google, Bing and DuckDuckGo results, Brave Search, Tavily, Exa and a configurable custom JSON search adapter.
 - Image search adapters: SerpApi (Google Images and Google Lens), Brave Images, Pexels and Pixabay.
 - Image generation adapters: OpenAI Images and Google Gemini.
 - Text synthesis adapters: OpenAI-compatible model endpoints (OpenAI, Groq, DeepSeek, OpenRouter and custom-compatible endpoints).
@@ -46,8 +46,8 @@ Hosted Vercel functions cannot reach a user's localhost Ollama instance. Use a r
 
 ## Provider API notes
 
-- Google Programmable Search needs both an API key and Search Engine ID (cx).
+- SerpApi provides Google, Bing and DuckDuckGo result adapters through one personal key. Direct Bing Search APIs were retired; Google's Custom Search JSON API is closed to new customers and discontinued for existing users in 2026.
 - Bing requires an active Bing Search API credential/subscription.
 - Google Lens and Google Images adapters use SerpApi.
-- Image generation availability and model names depend on the user's provider account and API access; model IDs can be edited in the UI.
+- Image generation availability and model names depend on the user's provider account and API access; model IDs can be edited in the UI. Current defaults: OpenAI gpt-image-2.5-flare and Gemini gemini-3.1-flash-image.
 - Provider terms, quotas, attribution and image licensing apply. Search results are not a license to reuse media.
