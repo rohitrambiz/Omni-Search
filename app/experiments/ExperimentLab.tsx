@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import "./experiments.css";
 
-type Engine = "Google" | "Bing" | "DuckDuckGo" | "Yahoo" | "Yandex" | "Baidu" | "Naver" | "Sogou" | "360 Search" | "Brave" | "Tavily" | "Exa" | "Custom";
+type Engine = "Google" | "Bing" | "DuckDuckGo" | "Yahoo" | "Yandex" | "Baidu" | "Naver" | "Kagi" | "Brave" | "Tavily" | "Exa" | "Custom";
 type Provider = "openai" | "groq" | "deepseek" | "openrouter" | "anthropic" | "google" | "ollama" | "cerebras" | "sambanova" | "together" | "fireworks" | "deepinfra" | "novita" | "siliconflow" | "alibaba" | "mistral" | "xai" | "custom";
 type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-generate-content";
 type ModelConfig = { id: string; provider: Provider; apiFormat: ApiFormat; model: string; endpoint: string; apiKey: string; label: string };
@@ -42,7 +42,7 @@ const defaults: Record<Provider, string> = {
   cerebras: "", sambanova: "", together: "", fireworks: "", deepinfra: "", novita: "", siliconflow: "", alibaba: "", mistral: "", xai: "",
   custom: "",
 };
-const engineNames: Engine[] = ["Google", "Bing", "DuckDuckGo", "Yahoo", "Yandex", "Baidu", "Naver", "Sogou", "360 Search", "Brave", "Tavily", "Exa", "Custom"];
+const engineNames: Engine[] = ["Google", "Bing", "DuckDuckGo", "Yahoo", "Yandex", "Baidu", "Naver", "Kagi", "Brave", "Tavily", "Exa", "Custom"];
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 function readStream(response: Response, onText: (text: string) => void) {
@@ -148,6 +148,7 @@ export default function ExperimentLab() {
     try {
       const engineConfig = {
         serpapi: { key: keys.serpapi || "" },
+        kagi: { key: keys.kagi || "" },
         brave: { key: keys.brave || "" },
         tavily: { key: keys.tavily || "" },
         exa: { key: keys.exa || "" },
@@ -205,7 +206,8 @@ export default function ExperimentLab() {
               <p className="sectionHelp">Choose any combination. Engines execute independently; results retain source attribution.</p>
               <div className="engineChoices">{engineNames.map(engine => <label className={engineSelection.includes(engine) ? "engineChoice active" : "engineChoice"} key={engine}><input type="checkbox" checked={engineSelection.includes(engine)} onChange={() => toggleEngine(engine)}/><span>{engine}</span><small>{["Google","Bing","DuckDuckGo","Yahoo","Yandex","Baidu","Naver","Sogou","360 Search"].includes(engine) ? "SerpApi" : engine === "Custom" ? "HTTP JSON" : "Native API"}</small></label>)}</div>
               <div className="credentialGrid">
-                <label>SerpApi key<input type="password" value={keys.serpapi || ""} onChange={e => setKeys({ ...keys, serpapi: e.target.value })} placeholder="API key"/></label>
+                <label>SerpApi key · Google, Bing, DDG, Yahoo, Yandex, Baidu, Naver<input type="password" value={keys.serpapi || ""} onChange={e => setKeys({ ...keys, serpapi: e.target.value })} placeholder="API key"/></label>
+                <label>Kagi token<input type="password" value={keys.kagi || ""} onChange={e => setKeys({ ...keys, kagi: e.target.value })} placeholder="Bearer API token"/></label>
                 <label>Brave token<input type="password" value={keys.brave || ""} onChange={e => setKeys({ ...keys, brave: e.target.value })} placeholder="Subscription token"/></label>
                 <label>Tavily key<input type="password" value={keys.tavily || ""} onChange={e => setKeys({ ...keys, tavily: e.target.value })} placeholder="API key"/></label>
                 <label>Exa key<input type="password" value={keys.exa || ""} onChange={e => setKeys({ ...keys, exa: e.target.value })} placeholder="API key"/></label>
