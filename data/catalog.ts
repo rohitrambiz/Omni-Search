@@ -216,7 +216,8 @@ export const catalog = {
     item("ModelScope", "https://modelscope.cn/", "Model hub", "Discover models and datasets."),
     item("Artificial Analysis", "https://artificialanalysis.ai/", "Model evaluation", "Compare model quality, speed and pricing."),
     item("Chatbot Arena", "https://lmarena.ai/", "Model evaluation", "Community model comparisons."),
-    ...bookmarkAdditions.moreModels,
+
+,
     ...bookmarkAdditions.chatModels
   ],
   writing: [
@@ -226,13 +227,15 @@ export const catalog = {
     item("Writesonic", "https://writesonic.com/", "Writing", "Content generation and marketing."),
     item("Copy.ai", "https://www.copy.ai/", "Writing", "AI content and workflow tools."),
     item("Prompt Engineering Guide", "https://www.promptingguide.ai/", "Learning", "Prompt engineering reference."),
-    ...bookmarkAdditions.writing,
+
+,
     ...bookmarkAdditions.writing
   ],
   lyrics: [
     item("Lyrical Labs", "https://lyricallabs.io/", "Lyrics", "AI lyric writing."),
     item("Song Lyrics Generator", "https://www.song-lyrics-generator.org.uk/", "Lyrics", "Generate song lyric drafts."),
     item("PromptHero", "https://prompthero.com/", "Prompt library", "Discover prompts for creative models."),
+,
     ...bookmarkAdditions.lyrics
   ],
   imageDesign: [
@@ -247,6 +250,7 @@ export const catalog = {
     item("Sketchpad", "https://sketch.io/sketchpad/", "Drawing", "Browser-based drawing and design."),
     item("IconScout", "https://iconscout.com/", "Assets", "Icons, illustrations and 3D assets."),
     item("Animated Drawings", "https://sketch.metademolab.com/", "Animation", "Animate hand-drawn characters."),
+,
     ...bookmarkAdditions.imageDesign
   ],
   voice: [
@@ -257,6 +261,7 @@ export const catalog = {
     item("Jammable", "https://www.jammable.com/", "Voice covers", "AI voice covers."),
     item("LALAL.AI", "https://www.lalal.ai/", "Audio separation", "Separate vocals and instruments."),
     item("Vocal Remover", "https://vocalremover.org/", "Audio separation", "Vocal and instrumental separation."),
+,
     ...bookmarkAdditions.voice
   ],
   music: [
@@ -271,6 +276,7 @@ export const catalog = {
     item("Sonauto", "https://sonauto.ai/", "Song generation", "Create full songs."),
     item("Mureka", "https://www.mureka.ai/", "Song generation", "AI song creation."),
     item("MusicGen", "https://github.com/facebookresearch/audiocraft", "Open model", "Meta AudioCraft / MusicGen research."),
+,
     ...bookmarkAdditions.music
   ],
   moreModels: [
@@ -298,7 +304,8 @@ export const catalog = {
     item("Google AI Studio", "https://aistudio.google.com/", "API provider", "Gemini model playground and API setup."),
     item("Cohere", "https://cohere.com/", "API provider", "Enterprise language models and APIs."),
     item("Pi", "https://pi.ai/", "Chat assistant", "Personal conversational assistant."),
-    ...bookmarkAdditions.lyrics,
+
+,
     ...bookmarkAdditions.moreModels
   ],
   webSearch: [
@@ -317,6 +324,7 @@ export const catalog = {
     item("Kiddle", "https://www.kiddle.co/", "Visual search", "Visual and child-oriented search."),
     item("Social Searcher", "https://www.social-searcher.com/", "Social search", "Search public social content."),
     item("AOFIRS", "https://aofirs.org/sel/", "Search directory", "Directory of search engines."),
+,
     ...bookmarkAdditions.webSearch
   ],
   imageSearch: [
@@ -328,6 +336,7 @@ export const catalog = {
     item("Unsplash", "https://unsplash.com/", "Stock images", "Photography discovery."),
     item("Footage.net", "https://www.footage.net/", "Visual archive", "Search footage and media."),
     item("Reverse Video Search", "https://reverse-video-search.com/", "Video search", "Find a video source from sampled frames."),
+,
     ...bookmarkAdditions.imageSearch
   ],
   video: [
@@ -354,6 +363,7 @@ export const catalog = {
     item("Google Advanced Video Search", "https://www.google.com/advanced_video_search", "Video search", "Search video content on the web."),
     item("Footage.net", "https://www.footage.net/", "Video search", "Search professional stock footage."),
     item("NoteGPT", "https://notegpt.io/", "Video understanding", "Summarize video and transcripts."),
+,
     ...bookmarkAdditions.video
   ]
 } as const;
