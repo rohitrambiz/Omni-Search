@@ -27,7 +27,6 @@ const endpoints: Record<Provider, string> = {
   novita: "https://api.novita.ai/v3/openai",
   siliconflow: "https://api.siliconflow.com/v1",
   alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-  cerebras: "", sambanova: "", together: "", fireworks: "", deepinfra: "", novita: "", siliconflow: "", alibaba: "",
   custom: "",
 };
 const defaults: Record<Provider, string> = {
@@ -38,6 +37,7 @@ const defaults: Record<Provider, string> = {
   anthropic: "claude-sonnet-4-5",
   google: "gemini-2.5-flash",
   ollama: "llama3.2",
+  cerebras: "", sambanova: "", together: "", fireworks: "", deepinfra: "", novita: "", siliconflow: "", alibaba: "",
   custom: "",
 };
 const engineNames: Engine[] = ["Google", "Bing", "DuckDuckGo", "Yahoo", "Yandex", "Baidu", "Naver", "Sogou", "360 Search", "Brave", "Tavily", "Exa", "Custom"];
