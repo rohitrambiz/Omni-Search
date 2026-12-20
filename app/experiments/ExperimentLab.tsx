@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import "./experiments.css";
 
 type Engine = "Google" | "Bing" | "DuckDuckGo" | "Yahoo" | "Yandex" | "Baidu" | "Naver" | "Sogou" | "360 Search" | "Brave" | "Tavily" | "Exa" | "Custom";
-type Provider = "openai" | "groq" | "deepseek" | "openrouter" | "anthropic" | "google" | "ollama" | "cerebras" | "sambanova" | "together" | "fireworks" | "deepinfra" | "novita" | "siliconflow" | "alibaba" | "custom";
+type Provider = "openai" | "groq" | "deepseek" | "openrouter" | "anthropic" | "google" | "ollama" | "cerebras" | "sambanova" | "together" | "fireworks" | "deepinfra" | "novita" | "siliconflow" | "alibaba" | "mistral" | "xai" | "custom";
 type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-generate-content";
 type ModelConfig = { id: string; provider: Provider; apiFormat: ApiFormat; model: string; endpoint: string; apiKey: string; label: string };
 type Hit = { title: string; url: string; snippet: string; engine: string; position: number };
@@ -27,6 +27,8 @@ const endpoints: Record<Provider, string> = {
   novita: "https://api.novita.ai/v3/openai",
   siliconflow: "https://api.siliconflow.com/v1",
   alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+  mistral: "https://api.mistral.ai/v1",
+  xai: "https://api.x.ai/v1",
   custom: "",
 };
 const defaults: Record<Provider, string> = {
@@ -37,7 +39,7 @@ const defaults: Record<Provider, string> = {
   anthropic: "claude-sonnet-4-5",
   google: "gemini-2.5-flash",
   ollama: "llama3.2",
-  cerebras: "", sambanova: "", together: "", fireworks: "", deepinfra: "", novita: "", siliconflow: "", alibaba: "",
+  cerebras: "", sambanova: "", together: "", fireworks: "", deepinfra: "", novita: "", siliconflow: "", alibaba: "", mistral: "", xai: "",
   custom: "",
 };
 const engineNames: Engine[] = ["Google", "Bing", "DuckDuckGo", "Yahoo", "Yandex", "Baidu", "Naver", "Sogou", "360 Search", "Brave", "Tavily", "Exa", "Custom"];
@@ -217,7 +219,7 @@ export default function ExperimentLab() {
               <div className="modelList">{models.map((model, index) => <article className="modelConfig" key={model.id}>
                 <div className="modelTop"><b>MODEL {String(index + 1).padStart(2, "0")}</b><button onClick={() => removeModel(model.id)} aria-label="Remove model">Remove</button></div>
                 <div className="modelFields">
-                  <label>Provider / adapter<select value={model.provider} onChange={e => { const provider = e.target.value as Provider; const apiFormat: ApiFormat = provider === "anthropic" ? "anthropic-messages" : provider === "google" ? "gemini-generate-content" : "openai-chat-completions"; updateModel(model.id, { provider, apiFormat, model: defaults[provider], endpoint: endpoints[provider], label: provider === "custom" ? "Custom model" : provider[0].toUpperCase() + provider.slice(1) }); }}>{(["openai", "groq", "deepseek", "openrouter", "anthropic", "google", "ollama", "cerebras", "sambanova", "together", "fireworks", "deepinfra", "novita", "siliconflow", "alibaba", "custom"] as Provider[]).map(p => <option value={p} key={p}>{p === "custom" ? "Custom compatible API" : p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
+                  <label>Provider / adapter<select value={model.provider} onChange={e => { const provider = e.target.value as Provider; const apiFormat: ApiFormat = provider === "anthropic" ? "anthropic-messages" : provider === "google" ? "gemini-generate-content" : "openai-chat-completions"; updateModel(model.id, { provider, apiFormat, model: defaults[provider], endpoint: endpoints[provider], label: provider === "custom" ? "Custom model" : provider[0].toUpperCase() + provider.slice(1) }); }}>{(["openai", "groq", "deepseek", "openrouter", "anthropic", "google", "ollama", "cerebras", "sambanova", "together", "fireworks", "deepinfra", "novita", "siliconflow", "alibaba", "mistral", "xai", "custom"] as Provider[]).map(p => <option value={p} key={p}>{p === "custom" ? "Custom compatible API" : p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
                   <label>Model ID<input value={model.model} onChange={e => updateModel(model.id, { model: e.target.value })} placeholder="Exact model identifier"/></label>
                   <label>API format<select value={model.apiFormat} onChange={e => updateModel(model.id, { apiFormat: e.target.value as ApiFormat })}><option value="openai-chat-completions">OpenAI-compatible · Chat Completions</option><option value="anthropic-messages">Anthropic · Messages</option><option value="gemini-generate-content">Google · Generate Content</option></select></label>
                   <label>Endpoint<input value={model.endpoint} onChange={e => updateModel(model.id, { endpoint: e.target.value })} placeholder="https://api.example.com/v1"/></label>
