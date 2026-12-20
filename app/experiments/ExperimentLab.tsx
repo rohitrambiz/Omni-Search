@@ -153,9 +153,9 @@ export default function ExperimentLab() {
       const allHits: Hit[] = data.combined || [];
       setSearchResults(engineData); setCombined(allHits);
       const nextRuns: Run[] = mode === "shared"
-        ? readyModels.map(model => ({ id: uid(), engine: "Shared evidence (" + engineSelection.join(" + ") + ")", model: model.label || model.model, status: "queued", answer: "" }))
+        ? readyModels.map(model => ({ id: uid(), engine: "Shared evidence (" + engineSelection.join(" + ") + ")", model: (model.label || model.provider) + " · " + model.model, status: "queued", answer: "" }))
         : engineData.filter(e => e.status === "ok").flatMap(engine => readyModels.map(model => ({
-            id: uid(), engine: engine.engine, model: model.label || model.model, status: "queued" as const, answer: "",
+            id: uid(), engine: engine.engine, model: (model.label || model.provider) + " · " + model.model, status: "queued" as const, answer: "",
           })));
       if (mode === "shared" && !allHits.length) throw new Error("No search results were returned. Check engine credentials and provider status.");
       if (mode === "matrix" && !nextRuns.length) throw new Error("No selected search engine returned results.");
@@ -164,7 +164,7 @@ export default function ExperimentLab() {
       const tasks = mode === "shared"
         ? nextRuns.map((run, index) => executeModel(run, readyModels[index], allHits))
         : engineData.filter(e => e.status === "ok").flatMap(engine => readyModels.map((model, index) => {
-            const run = nextRuns.find(x => x.engine === engine.engine && x.model === (model.label || model.model));
+            const run = nextRuns.find(x => x.engine === engine.engine && x.model === ((model.label || model.provider) + " · " + model.model));
             return run ? executeModel(run, model, engine.results) : Promise.resolve();
           }));
       await Promise.all(tasks);
