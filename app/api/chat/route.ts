@@ -9,6 +9,14 @@ const endpoints: Record<string, string> = {
   anthropic: "https://api.anthropic.com/v1",
   google: "https://generativelanguage.googleapis.com/v1beta",
   ollama: "http://localhost:11434/v1",
+  cerebras: "https://api.cerebras.ai/v1",
+  sambanova: "https://api.sambanova.ai/v1",
+  together: "https://api.together.xyz/v1",
+  fireworks: "https://api.fireworks.ai/inference/v1",
+  deepinfra: "https://api.deepinfra.com/v1/openai",
+  novita: "https://api.novita.ai/v3/openai",
+  siliconflow: "https://api.siliconflow.com/v1",
+  alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
   custom: "",
 };
 
