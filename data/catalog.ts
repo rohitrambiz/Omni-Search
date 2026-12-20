@@ -90,6 +90,16 @@ const bookmarkAdditions = {
     item("Writingmate", "https://www.writingmate.ai/", "AI workspace", "Multi-model AI workspace."),
     item("Anakin AI", "https://app.anakin.ai/", "AI workflows", "AI apps and workflow builder."),
     item("TextCortex", "https://www.textcortex.com/", "AI assistant", "AI writing and knowledge assistant."),
+    item("Phind", "https://www.phind.com/", "Developer AI", "AI search and coding assistant."),
+    item("Devv AI", "https://devv.ai/", "Developer AI", "AI search for software developers."),
+    item("TypingMind", "https://www.typingmind.com/", "Chat interface", "Multi-model chat frontend."),
+    item("Rawbot", "https://rawbot.org/", "Model comparison", "Compare AI model responses."),
+    item("Liner", "https://getliner.com/", "Research assistant", "AI research and reading assistant."),
+    item("Coze", "https://www.coze.com/", "Agent builder", "Build AI bots and workflows."),
+    item("Gooey AI", "https://gooey.ai/explore/", "AI workflows", "Explore AI workflow applications."),
+    item("PromptPerfect", "https://promptperfect.jina.ai/interactive", "Prompt tool", "Optimize prompts for models."),
+    item("MiniApps AI", "https://miniapps.ai/", "AI apps", "Discover AI-powered mini applications."),
+    item("YouLearn", "https://app.youlearn.ai/", "AI learning", "Chat with videos, PDFs and learning materials."),
 
   ],
   lyrics: [
@@ -189,6 +199,17 @@ const bookmarkAdditions = {
     item("MusicLM", "https://google-research.github.io/seanet/musiclm/examples/", "Research model", "Google music generation research."),
     item("Chrome Music Lab", "https://musiclab.chromeexperiments.com/", "Music tool", "Interactive music experiments."),
     item("BandLab", "https://www.bandlab.com/", "Music creation", "Online music production and collaboration."),
+    item("Wynk Music", "https://wynk.in/music", "Music platform", "Music streaming and discovery."),
+    item("Hungama Music", "https://www.hungama.com/music/", "Music platform", "Indian music and entertainment."),
+    item("Raaga", "https://www.raaga.com/", "Music platform", "Indian music catalogue."),
+    item("YouTube Music", "https://music.youtube.com/", "Music platform", "Music streaming and discovery."),
+    item("Spotify", "https://open.spotify.com/", "Music platform", "Music streaming and playlists."),
+    item("SoundCloud", "https://soundcloud.com/", "Music platform", "Independent music and audio discovery."),
+    item("Genius", "https://genius.com/", "Lyrics", "Lyrics and music annotations."),
+    item("TuneIn", "https://tunein.com/radio/home/", "Audio platform", "Radio, music and podcasts."),
+    item("Jango", "https://www.jango.com/", "Music platform", "Internet radio and music discovery."),
+    item("Last.fm", "https://www.last.fm/", "Music discovery", "Music tracking and recommendations."),
+    item("SonicHits", "https://sonichits.com/", "Music search", "Discover songs and lyrics."),
 
   ],
   video: [
@@ -332,17 +353,6 @@ export const catalog = {
     item("MusicGen", "https://github.com/facebookresearch/audiocraft", "Open model", "Meta AudioCraft / MusicGen research."),
 
     ...bookmarkAdditions.music
-    item("Wynk Music", "https://wynk.in/music", "Music platform", "Music streaming and discovery."),
-    item("Hungama Music", "https://www.hungama.com/music/", "Music platform", "Indian music and entertainment."),
-    item("Raaga", "https://www.raaga.com/", "Music platform", "Indian music catalogue."),
-    item("YouTube Music", "https://music.youtube.com/", "Music platform", "Music streaming and discovery."),
-    item("Spotify", "https://open.spotify.com/", "Music platform", "Music streaming and playlists."),
-    item("SoundCloud", "https://soundcloud.com/", "Music platform", "Independent music and audio discovery."),
-    item("Genius", "https://genius.com/", "Lyrics", "Lyrics and music annotations."),
-    item("TuneIn", "https://tunein.com/radio/home/", "Audio platform", "Radio, music and podcasts."),
-    item("Jango", "https://www.jango.com/", "Music platform", "Internet radio and music discovery."),
-    item("Last.fm", "https://www.last.fm/", "Music discovery", "Music tracking and recommendations."),
-    item("SonicHits", "https://sonichits.com/", "Music search", "Discover songs and lyrics."),
   ],
   moreModels: [
     item("RawChat", "https://sharedchat.cn/", "Chat platform", "Multi-model chat destination."),
@@ -371,16 +381,6 @@ export const catalog = {
     item("Pi", "https://pi.ai/", "Chat assistant", "Personal conversational assistant."),
 
     ...bookmarkAdditions.moreModels
-    item("Phind", "https://www.phind.com/", "Developer AI", "AI search and coding assistant."),
-    item("Devv AI", "https://devv.ai/", "Developer AI", "AI search for software developers."),
-    item("TypingMind", "https://www.typingmind.com/", "Chat interface", "Multi-model chat frontend."),
-    item("Rawbot", "https://rawbot.org/", "Model comparison", "Compare AI model responses."),
-    item("Liner", "https://getliner.com/", "Research assistant", "AI research and reading assistant."),
-    item("Coze", "https://www.coze.com/", "Agent builder", "Build AI bots and workflows."),
-    item("Gooey AI", "https://gooey.ai/explore/", "AI workflows", "Explore AI workflow applications."),
-    item("PromptPerfect", "https://promptperfect.jina.ai/interactive", "Prompt tool", "Optimize prompts for models."),
-    item("MiniApps AI", "https://miniapps.ai/", "AI apps", "Discover AI-powered mini applications."),
-    item("YouLearn", "https://app.youlearn.ai/", "AI learning", "Chat with videos, PDFs and learning materials."),
   ],
   webSearch: [
     item("Google Search", "https://www.google.com/", "Web search", "General web search."),
