@@ -72,7 +72,7 @@ const bookmarkAdditions = {
     item("Metaso", "https://metaso.cn/", "AI search", "AI-powered search service."),
     item("AI Studio", "https://aistudio.google.com/app/prompts/new_chat", "Model playground", "Google Gemini model playground."),
     item("Cohere Chat", "https://dashboard.cohere.com/playground/chat", "Model playground", "Cohere model playground."),
-    ...bookmarkAdditions.chatModels
+
   ],
   moreModels: [
     item("Alibaba Model Studio", "https://modelstudio.console.alibabacloud.com/", "API provider", "Qwen and other model APIs."),
@@ -90,7 +90,7 @@ const bookmarkAdditions = {
     item("Writingmate", "https://www.writingmate.ai/", "AI workspace", "Multi-model AI workspace."),
     item("Anakin AI", "https://app.anakin.ai/", "AI workflows", "AI apps and workflow builder."),
     item("TextCortex", "https://www.textcortex.com/", "AI assistant", "AI writing and knowledge assistant."),
-    ...bookmarkAdditions.imageSearch
+
   ],
   imageDesign: [
     item("Magic Studio", "https://magicstudio.com/", "Image editing", "AI image editing tools."),
@@ -125,14 +125,14 @@ const bookmarkAdditions = {
     item("getimg.ai", "https://getimg.ai/", "Image generation", "AI image generation and editing."),
     item("SeaArt AI", "https://www.seaart.ai/", "Image generation", "AI art generation platform."),
     item("Tensor.Art", "https://tensor.art/", "Image generation", "Community AI image models and workflows."),
-    ...bookmarkAdditions.webSearch
+
   ],
   imageSearch: [
     item("TinEye", "https://www.tineye.com/", "Reverse image search", "Find where an image appears online."),
     item("PimEyes", "https://pimeyes.com/en", "Face search", "Face-search service; use responsibly."),
     item("Search Is Back", "https://searchisback.com/", "Image search", "Alternative image and web search."),
     item("Video Search 361", "https://v.361.me/", "Video search", "Search videos across public platforms."),
-    ...bookmarkAdditions.imageDesign
+
   ],
   voice: [
     item("Maestra AI", "https://maestra.ai/", "Speech tools", "Transcription, subtitles and voiceover."),
@@ -140,7 +140,7 @@ const bookmarkAdditions = {
     item("LALAL.AI", "https://www.lalal.ai/", "Audio separation", "Separate vocals and instruments."),
     item("Vocal Remover", "https://vocalremover.org/", "Audio separation", "Remove vocals and isolate tracks."),
     item("Descript", "https://www.descript.com/", "Speech editing", "Edit audio and video using transcripts."),
-    ...bookmarkAdditions.voice
+
   ],
   music: [
     item("Soundiiz", "https://soundiiz.com/", "Music utility", "Transfer and manage music libraries."),
@@ -151,7 +151,7 @@ const bookmarkAdditions = {
     item("MusicLM", "https://google-research.github.io/seanet/musiclm/examples/", "Research model", "Google music generation research."),
     item("Chrome Music Lab", "https://musiclab.chromeexperiments.com/", "Music tool", "Interactive music experiments."),
     item("BandLab", "https://www.bandlab.com/", "Music creation", "Online music production and collaboration."),
-    ...bookmarkAdditions.music
+
   ],
   video: [
     item("Rask AI", "https://www.rask.ai/", "Video translation", "Translate and localize video."),
@@ -179,7 +179,7 @@ const bookmarkAdditions = {
     item("Runware", "https://runware.ai/", "Generative API", "API platform for generative media."),
     item("Media.io", "https://www.media.io/", "Media editing", "Online audio, image and video tools."),
     item("HitPaw", "https://online.hitpaw.com/", "Media editing", "Online AI media tools."),
-    ...bookmarkAdditions.video
+
   ]
 } as const;
 
@@ -216,7 +216,8 @@ export const catalog = {
     item("ModelScope", "https://modelscope.cn/", "Model hub", "Discover models and datasets."),
     item("Artificial Analysis", "https://artificialanalysis.ai/", "Model evaluation", "Compare model quality, speed and pricing."),
     item("Chatbot Arena", "https://lmarena.ai/", "Model evaluation", "Community model comparisons."),
-    ...bookmarkAdditions.moreModels
+    ...bookmarkAdditions.moreModels,
+    ...bookmarkAdditions.chatModels
   ],
   writing: [
     item("Rytr", "https://rytr.me/", "Writing", "AI writing assistant."),
@@ -225,12 +226,14 @@ export const catalog = {
     item("Writesonic", "https://writesonic.com/", "Writing", "Content generation and marketing."),
     item("Copy.ai", "https://www.copy.ai/", "Writing", "AI content and workflow tools."),
     item("Prompt Engineering Guide", "https://www.promptingguide.ai/", "Learning", "Prompt engineering reference."),
+    ...bookmarkAdditions.writing,
     ...bookmarkAdditions.writing
   ],
   lyrics: [
     item("Lyrical Labs", "https://lyricallabs.io/", "Lyrics", "AI lyric writing."),
     item("Song Lyrics Generator", "https://www.song-lyrics-generator.org.uk/", "Lyrics", "Generate song lyric drafts."),
-    item("PromptHero", "https://prompthero.com/", "Prompt library", "Discover prompts for creative models.")
+    item("PromptHero", "https://prompthero.com/", "Prompt library", "Discover prompts for creative models."),
+    ...bookmarkAdditions.lyrics
   ],
   imageDesign: [
     item("Picsart", "https://picsart.com/", "Design", "Image editing and design suite."),
@@ -243,7 +246,8 @@ export const catalog = {
     item("AutoDraw", "https://www.autodraw.com/", "Drawing", "Assisted drawing and sketching."),
     item("Sketchpad", "https://sketch.io/sketchpad/", "Drawing", "Browser-based drawing and design."),
     item("IconScout", "https://iconscout.com/", "Assets", "Icons, illustrations and 3D assets."),
-    item("Animated Drawings", "https://sketch.metademolab.com/", "Animation", "Animate hand-drawn characters.")
+    item("Animated Drawings", "https://sketch.metademolab.com/", "Animation", "Animate hand-drawn characters."),
+    ...bookmarkAdditions.imageDesign
   ],
   voice: [
     item("ElevenLabs", "https://elevenlabs.io/", "Voice generation", "Text-to-speech and voice tools."),
@@ -252,7 +256,8 @@ export const catalog = {
     item("Kits AI", "https://www.kits.ai/", "Voice editing", "Voice conversion and audio tools."),
     item("Jammable", "https://www.jammable.com/", "Voice covers", "AI voice covers."),
     item("LALAL.AI", "https://www.lalal.ai/", "Audio separation", "Separate vocals and instruments."),
-    item("Vocal Remover", "https://vocalremover.org/", "Audio separation", "Vocal and instrumental separation.")
+    item("Vocal Remover", "https://vocalremover.org/", "Audio separation", "Vocal and instrumental separation."),
+    ...bookmarkAdditions.voice
   ],
   music: [
     item("Suno", "https://suno.com/", "Song generation", "Generate songs with vocals."),
@@ -265,7 +270,8 @@ export const catalog = {
     item("Riffusion", "https://www.riffusion.com/", "Music generation", "Generate music with AI."),
     item("Sonauto", "https://sonauto.ai/", "Song generation", "Create full songs."),
     item("Mureka", "https://www.mureka.ai/", "Song generation", "AI song creation."),
-    item("MusicGen", "https://github.com/facebookresearch/audiocraft", "Open model", "Meta AudioCraft / MusicGen research.")
+    item("MusicGen", "https://github.com/facebookresearch/audiocraft", "Open model", "Meta AudioCraft / MusicGen research."),
+    ...bookmarkAdditions.music
   ],
   moreModels: [
     item("RawChat", "https://sharedchat.cn/", "Chat platform", "Multi-model chat destination."),
@@ -292,7 +298,8 @@ export const catalog = {
     item("Google AI Studio", "https://aistudio.google.com/", "API provider", "Gemini model playground and API setup."),
     item("Cohere", "https://cohere.com/", "API provider", "Enterprise language models and APIs."),
     item("Pi", "https://pi.ai/", "Chat assistant", "Personal conversational assistant."),
-    ...bookmarkAdditions.lyrics
+    ...bookmarkAdditions.lyrics,
+    ...bookmarkAdditions.moreModels
   ],
   webSearch: [
     item("Google Search", "https://www.google.com/", "Web search", "General web search."),
@@ -309,7 +316,8 @@ export const catalog = {
     item("Fastest Search", "https://www.fastestsearch.com/", "Web search", "Alternative web search."),
     item("Kiddle", "https://www.kiddle.co/", "Visual search", "Visual and child-oriented search."),
     item("Social Searcher", "https://www.social-searcher.com/", "Social search", "Search public social content."),
-    item("AOFIRS", "https://aofirs.org/sel/", "Search directory", "Directory of search engines.")
+    item("AOFIRS", "https://aofirs.org/sel/", "Search directory", "Directory of search engines."),
+    ...bookmarkAdditions.webSearch
   ],
   imageSearch: [
     item("Google Images", "https://images.google.com/", "Image search", "Search images across the web."),
@@ -319,7 +327,8 @@ export const catalog = {
     item("Pixabay", "https://pixabay.com/", "Stock images", "Free image and media library."),
     item("Unsplash", "https://unsplash.com/", "Stock images", "Photography discovery."),
     item("Footage.net", "https://www.footage.net/", "Visual archive", "Search footage and media."),
-    item("Reverse Video Search", "https://reverse-video-search.com/", "Video search", "Find a video source from sampled frames.")
+    item("Reverse Video Search", "https://reverse-video-search.com/", "Video search", "Find a video source from sampled frames."),
+    ...bookmarkAdditions.imageSearch
   ],
   video: [
     item("Google Veo", "https://deepmind.google/models/veo/", "Text/image-to-video", "Google video generation model family."),
@@ -344,6 +353,7 @@ export const catalog = {
     item("Video Candy", "https://videocandy.com/", "Editing", "Browser-based video editing utilities."),
     item("Google Advanced Video Search", "https://www.google.com/advanced_video_search", "Video search", "Search video content on the web."),
     item("Footage.net", "https://www.footage.net/", "Video search", "Search professional stock footage."),
-    item("NoteGPT", "https://notegpt.io/", "Video understanding", "Summarize video and transcripts.")
+    item("NoteGPT", "https://notegpt.io/", "Video understanding", "Summarize video and transcripts."),
+    ...bookmarkAdditions.video
   ]
 } as const;
