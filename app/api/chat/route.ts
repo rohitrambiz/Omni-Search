@@ -17,6 +17,8 @@ const endpoints: Record<string, string> = {
   novita: "https://api.novita.ai/v3/openai",
   siliconflow: "https://api.siliconflow.com/v1",
   alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+  mistral: "https://api.mistral.ai/v1",
+  xai: "https://api.x.ai/v1",
   custom: "",
 };
 
