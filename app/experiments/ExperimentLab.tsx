@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import "./experiments.css";
 
 type Engine = "Google" | "Bing" | "DuckDuckGo" | "Brave" | "Tavily" | "Exa" | "Custom";
-type Provider = "openai" | "groq" | "deepseek" | "openrouter" | "ollama" | "custom";
-type ModelConfig = { id: string; provider: Provider; model: string; endpoint: string; apiKey: string; label: string };
+type Provider = "openai" | "groq" | "deepseek" | "openrouter" | "anthropic" | "google" | "ollama" | "custom";
+type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-generate-content";
+type ModelConfig = { id: string; provider: Provider; apiFormat: ApiFormat; model: string; endpoint: string; apiKey: string; label: string };
 type Hit = { title: string; url: string; snippet: string; engine: string; position: number };
 type EngineResult = { engine: string; status: "ok" | "error"; results: Hit[]; error?: string };
 type Run = { id: string; engine: string; model: string; status: "queued" | "running" | "done" | "error"; answer: string; error?: string };
@@ -15,6 +16,8 @@ const endpoints: Record<Provider, string> = {
   groq: "https://api.groq.com/openai/v1",
   deepseek: "https://api.deepseek.com/v1",
   openrouter: "https://openrouter.ai/api/v1",
+  anthropic: "https://api.anthropic.com/v1",
+  google: "https://generativelanguage.googleapis.com/v1beta",
   ollama: "http://localhost:11434/v1",
   custom: "",
 };
@@ -23,6 +26,8 @@ const defaults: Record<Provider, string> = {
   groq: "llama-3.3-70b-versatile",
   deepseek: "deepseek-chat",
   openrouter: "openai/gpt-4.1-mini",
+  anthropic: "claude-sonnet-4-5",
+  google: "gemini-2.5-flash",
   ollama: "llama3.2",
   custom: "",
 };
@@ -62,8 +67,8 @@ export default function ExperimentLab() {
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [customEngine, setCustomEngine] = useState({ name: "Custom", endpoint: "", queryParam: "q", key: "" });
   const [models, setModels] = useState<ModelConfig[]>([
-    { id: uid(), provider: "deepseek", model: defaults.deepseek, endpoint: endpoints.deepseek, apiKey: "", label: "DeepSeek" },
-    { id: uid(), provider: "openai", model: defaults.openai, endpoint: endpoints.openai, apiKey: "", label: "OpenAI" },
+    { id: uid(), provider: "deepseek", apiFormat: "openai-chat-completions", model: defaults.deepseek, endpoint: endpoints.deepseek, apiKey: "", label: "DeepSeek" },
+    { id: uid(), provider: "openai", apiFormat: "openai-chat-completions", model: defaults.openai, endpoint: endpoints.openai, apiKey: "", label: "OpenAI" },
   ]);
   const [mode, setMode] = useState<"shared" | "matrix">("matrix");
   const [maxResults, setMaxResults] = useState(10);
@@ -87,7 +92,7 @@ export default function ExperimentLab() {
   }
   function addModel() {
     const provider: Provider = "custom";
-    setModels(current => [...current, { id: uid(), provider, model: "", endpoint: "", apiKey: "", label: "Custom model" }]);
+    setModels(current => [...current, { id: uid(), provider, apiFormat: "openai-chat-completions", model: "", endpoint: "", apiKey: "", label: "Custom model" }]);
   }
   function removeModel(id: string) {
     setModels(current => current.filter(m => m.id !== id));
@@ -105,6 +110,7 @@ export default function ExperimentLab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: config.provider,
+          apiFormat: config.apiFormat,
           model: config.model,
           apiKey: config.apiKey,
           endpoint: config.endpoint || endpoints[config.provider],
@@ -202,9 +208,9 @@ export default function ExperimentLab() {
               <div className="modelList">{models.map((model, index) => <article className="modelConfig" key={model.id}>
                 <div className="modelTop"><b>MODEL {String(index + 1).padStart(2, "0")}</b><button onClick={() => removeModel(model.id)} aria-label="Remove model">Remove</button></div>
                 <div className="modelFields">
-                  <label>Provider / adapter<select value={model.provider} onChange={e => { const provider = e.target.value as Provider; updateModel(model.id, { provider, model: defaults[provider], endpoint: endpoints[provider], label: provider === "custom" ? "Custom model" : provider[0].toUpperCase() + provider.slice(1) }); }}>{(["openai", "groq", "deepseek", "openrouter", "ollama", "custom"] as Provider[]).map(p => <option value={p} key={p}>{p === "custom" ? "Custom compatible API" : p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
+                  <label>Provider / adapter<select value={model.provider} onChange={e => { const provider = e.target.value as Provider; const apiFormat: ApiFormat = provider === "anthropic" ? "anthropic-messages" : provider === "google" ? "gemini-generate-content" : "openai-chat-completions"; updateModel(model.id, { provider, apiFormat, model: defaults[provider], endpoint: endpoints[provider], label: provider === "custom" ? "Custom model" : provider[0].toUpperCase() + provider.slice(1) }); }}>{(["openai", "groq", "deepseek", "openrouter", "anthropic", "google", "ollama", "custom"] as Provider[]).map(p => <option value={p} key={p}>{p === "custom" ? "Custom compatible API" : p[0].toUpperCase() + p.slice(1)}</option>)}</select></label>
                   <label>Model ID<input value={model.model} onChange={e => updateModel(model.id, { model: e.target.value })} placeholder="Exact model identifier"/></label>
-                  <label>API format<select value="openai-chat-completions" disabled><option value="openai-chat-completions">OpenAI-compatible · Chat Completions</option></select></label>
+                  <label>API format<select value={model.apiFormat} onChange={e => updateModel(model.id, { apiFormat: e.target.value as ApiFormat })}><option value="openai-chat-completions">OpenAI-compatible · Chat Completions</option><option value="anthropic-messages">Anthropic · Messages</option><option value="gemini-generate-content">Google · Generate Content</option></select></label>
                   <label>Endpoint<input value={model.endpoint} onChange={e => updateModel(model.id, { endpoint: e.target.value })} placeholder="https://api.example.com/v1"/></label>
                   <label className="wideField">API key<input type="password" value={model.apiKey} onChange={e => updateModel(model.id, { apiKey: e.target.value })} placeholder={model.provider === "ollama" ? "Not required for local Ollama" : "Personal API key"}/></label>
                 </div>
