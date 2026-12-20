@@ -102,6 +102,14 @@ const bookmarkAdditions = {
     item("YouLearn", "https://app.youlearn.ai/", "AI learning", "Chat with videos, PDFs and learning materials."),
 
   ],
+  writing: [
+    item("Rytr", "https://rytr.me/", "Writing", "AI writing assistant."),
+    item("Wordtune", "https://www.wordtune.com/", "Writing", "Rewrite and refine text."),
+    item("Jasper", "https://www.jasper.ai/", "Writing", "AI writing and content platform."),
+    item("Grammarly", "https://www.grammarly.com/", "Writing", "Writing assistance and editing."),
+    item("QuillBot", "https://quillbot.com/", "Writing", "Paraphrasing and writing tools."),
+    item("Copy.ai", "https://www.copy.ai/", "Writing", "AI content and workflow tools."),
+  ],
   lyrics: [
     item("Genius", "https://genius.com/", "Lyrics reference", "Lyrics, annotations and music knowledge."),
     item("Lyrics Translations", "https://lyricstranslate.com/", "Lyrics reference", "Find translated song lyrics."),
