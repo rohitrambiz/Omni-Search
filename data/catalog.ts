@@ -92,6 +92,10 @@ const bookmarkAdditions = {
     item("TextCortex", "https://www.textcortex.com/", "AI assistant", "AI writing and knowledge assistant."),
 
   ],
+  lyrics: [
+    item("Genius", "https://genius.com/", "Lyrics reference", "Lyrics, annotations and music knowledge."),
+    item("Lyrics Translations", "https://lyricstranslate.com/", "Lyrics reference", "Find translated song lyrics."),
+  ],
   imageDesign: [
     item("Magic Studio", "https://magicstudio.com/", "Image editing", "AI image editing tools."),
     item("Spyne", "https://www.spyne.ai/super-resolution", "Enhancement", "AI image super-resolution."),
@@ -287,8 +291,6 @@ export const catalog = {
     item("PromptHero", "https://prompthero.com/", "Prompt library", "Discover prompts for creative models."),
 
     ...bookmarkAdditions.lyrics
-    item("Genius", "https://genius.com/", "Lyrics reference", "Lyrics, annotations and music knowledge."),
-    item("Lyrics Translations", "https://lyricstranslate.com/", "Lyrics reference", "Find translated song lyrics."),
   ],
   imageDesign: [
     item("Picsart", "https://picsart.com/", "Design", "Image editing and design suite."),
