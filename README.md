@@ -1,53 +1,31 @@
 # OmniSearch
 
-OmniSearch is a search **and creation** workspace. Its core principle is source transparency: AI synthesis and original provider results are displayed side by side, and each result retains its provider identity.
+OmniSearch is a source-transparent AI search and creation workspace. Original provider results retain their identity alongside AI synthesis.
 
-## Product architecture
+## Workspaces
 
-### Workspace areas
-- **Search:** side-by-side AI synthesis and independent web-engine result lists. Switch between the combined view and an individual engine's ranking.
-- **Images:** visual discovery across Google Images, Google Lens, Brave Images, Pexels and Pixabay adapters.
-- **Create:** image generation through OpenAI Images and Google Gemini adapters, with a provider/model selector.
-- **Video:** reserved as a separate discovery and generation capability; not implemented yet.
+- **Chat (Text):** normal AI chat, web search and research with engine-specific original results, AI writing and lyrics tools.
+- **Image:** image search, image generation, editing, enhancement, design and manipulation.
+- **Audio:** Voice & Speech (TTS, voice generation/editing/separation) and Music & Songs (music, song and instrumental generation/editing). Lyrics stay in Chat.
+- **Video:** video search, text/image-to-video, generation, editing, animation/effects and avatar tools.
 
-### Provider architecture
-- Web search adapters: SerpApi-backed Google, Bing and DuckDuckGo results, Brave Search, Tavily, Exa and a configurable custom JSON search adapter.
-- Image search adapters: SerpApi (Google Images and Google Lens), Brave Images, Pexels and Pixabay.
-- Image generation adapters: OpenAI Images and Google Gemini.
-- Text synthesis adapters: OpenAI-compatible model endpoints (OpenAI, Groq, DeepSeek, OpenRouter and custom-compatible endpoints).
+## Directory architecture
 
-Each provider returns normalized results while retaining its own provider name, rank and error status. The UI does not pretend different engines have identical rankings.
+Tools are classified by what they create, process or find, not by their original bookmark folder. Each catalogue record is canonical and can be cross-listed as capabilities expand. External destinations open in a new tab; they are not presented as native OmniSearch integrations. The initial directory covers model chat destinations and providers (OpenAI, Anthropic, Google, xAI, DeepSeek, Qwen, Kimi, GLM, Mistral, OpenRouter, Cerebras, SambaNova, Novita, Baseten, Alibaba Model Studio, GroqCloud, Hugging Face, ModelScope, Ollama and LM Studio), plus curated writing, lyrics, image, audio and video tools.
+
+## Native integrations
+
+The current OpenAI-compatible chat gateway supports OpenAI, Groq, DeepSeek, OpenRouter and custom-compatible endpoints. Web search adapters include SerpApi-backed Google, Bing and DuckDuckGo, Brave, Tavily, Exa and a custom JSON endpoint. Image discovery adapters include SerpApi Google Images/Lens, Brave Images, Pexels and Pixabay. Image generation adapters include OpenAI Images and Google Gemini. Other directory entries are external links until a tested native adapter is implemented.
+
+Model names, availability, prices and capabilities change frequently. Verify current model IDs and API access in the provider's own model catalogue before use.
 
 ## Local development
 
 1. Install Node.js 20+.
-2. Run npm install.
-3. Run npm run dev.
+2. Run `npm install`.
+3. Run `npm run dev`.
 4. Open http://localhost:3000.
 
-No API secrets are required in environment variables for the BYOK prototype. Connect personal provider keys in Providers & settings.
+## Credentials and production readiness
 
-## Personal API keys
-
-The current prototype keeps keys in client component memory and passes them to server routes for the duration of requests. Refreshing the page clears the keys. Do not commit keys or put them in source code.
-
-## Important production work still required
-
-This is a functional integration prototype, not a production-ready multi-user service. Before public multi-user launch, implement:
-- Authentication and strict per-user data isolation.
-- Encrypted per-user credential vault (KMS/envelope encryption), credential rotation and deletion.
-- Server-side credential references rather than passing raw keys from the browser.
-- Rate limits, quotas, billing/usage accounting, abuse prevention and audit logs.
-- SSRF-safe custom-provider execution (DNS/IP validation and egress controls).
-- Robust retries, provider timeouts, cancellation, caching and observability.
-- Tests for provider adapters, source attribution, error handling and accessibility.
-
-Hosted Vercel functions cannot reach a user's localhost Ollama instance. Use a reachable HTTPS endpoint or self-host OmniSearch alongside Ollama.
-
-## Provider API notes
-
-- SerpApi provides Google, Bing and DuckDuckGo result adapters through one personal key. Direct Bing Search APIs were retired; Google's Custom Search JSON API is closed to new customers and discontinued for existing users in 2026.
-- Bing requires an active Bing Search API credential/subscription.
-- Google Lens and Google Images adapters use SerpApi.
-- Image generation availability and model names depend on the user's provider account and API access; model IDs can be edited in the UI. Current defaults: OpenAI gpt-image-2.5-flare and Gemini gemini-3.1-flash-image.
-- Provider terms, quotas, attribution and image licensing apply. Search results are not a license to reuse media.
+The current prototype keeps API keys in client component memory and passes them to server routes for requests; refresh clears them. Never commit API keys. Before public multi-user launch, add authentication, per-user isolation, encrypted credential storage, quotas, rate limits, audit logs, SSRF-safe custom connectors, retries, caching and observability. Hosted Vercel functions cannot reach a user's localhost Ollama instance; use a reachable HTTPS endpoint or self-host alongside Ollama.
