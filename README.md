@@ -24,6 +24,17 @@ Access labels are intentionally separate from native integration status:
 
 The directory is a curated index, not a claim that every provider is free or has a public API. Verify current terms, free quotas and model availability with the provider.
 
+## AI-led search workspace
+
+The primary Web Search workflow separates retrieval from answering:
+
+1. A configurable **AI search agent** plans a small set of focused query variations from the user's prompt.
+2. OmniSearch runs those queries in parallel against every configured search adapter. Results are deduplicated by URL while retaining the originating engine, title, URL and snippet.
+3. The **left panel (~68%)** presents conventional, filterable source results. The **right panel (~32%)** presents a cited synthesis from a separately selected answer model.
+4. The search agent and answer model can use different providers and model IDs.
+
+The AI model does not automatically have access to every public search engine. It plans and coordinates retrieval through the search adapters that are configured and reachable. One SerpApi credential can currently power the Google, Bing, DuckDuckGo, Yahoo, Yandex, Baidu and Naver adapters; Brave, Kagi, Tavily, Exa and a custom HTTPS JSON endpoint are optional additional sources. A model API key and search-source access may incur provider-specific costs or quota limits. If the agent key is absent, OmniSearch falls back to searching the original query without AI query expansion; if the answer-model key is absent, original results remain available without synthesis.
+
 ## Native integrations
 
 The current OpenAI-compatible chat gateway supports OpenAI, Groq, DeepSeek, OpenRouter and custom-compatible endpoints. Web search adapters include SerpApi-backed Google, Bing and DuckDuckGo, Brave, Tavily, Exa and a custom JSON endpoint. Image discovery adapters include SerpApi Google Images/Lens, Brave Images, Pexels and Pixabay. Image generation adapters include OpenAI Images and Google Gemini. Other directory entries are external links until a tested native adapter is implemented.
