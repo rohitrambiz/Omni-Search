@@ -28,7 +28,7 @@ const entries: Entry[] = groups.flatMap(group =>
   (catalog[group.key] as readonly CatalogItem[]).map(item => ({
     ...item,
     category: group.label,
-    access: freeKey.has(item.name) ? "Free API · key" : noKey.has(item.name) ? "Free · no key" : "Direct website",
+    access: (freeKey.has(item.name) ? "Free API · key" : noKey.has(item.name) ? "Free · no key" : "Direct website") as Access,
     featured: ["ChatGPT","Claude","Gemini","Grok","Perplexity","Google Search","Bing","DuckDuckGo","Brave Search","Google AI Studio","GroqCloud","OpenRouter","Ollama","LM Studio"].includes(item.name),
   }))
 ).filter((item, index, all) => all.findIndex(other => other.url === item.url) === index);
