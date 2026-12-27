@@ -332,4 +332,25 @@ export const searchEngineSources: SearchEngineSource[] = [
     "adapter": "directory",
     "enabledByDefault": false
   }
+,
+  { name: "Yahoo Portal", website: "https://www.yahoo.com/", adapter: "directory", enabledByDefault: false },
+  { name: "Google Trends", website: "https://trends.google.com/trending?geo=IN", adapter: "specialized", enabledByDefault: false },
+  { name: "Whoogle Search", website: "https://search.garudalinux.org/", adapter: "searxng", enabledByDefault: true },
+  { name: "SearXNG instance directory", website: "https://searx.space/", adapter: "directory", enabledByDefault: false },
+  { name: "Goodsearch", website: "https://www.goodsearch.com/", adapter: "directory", enabledByDefault: false },
+  { name: "Norton Websearch", website: "https://searchsafe.norton.com/", adapter: "directory", enabledByDefault: false },
+  { name: "13TABS", website: "https://www.13tabs.com/", adapter: "directory", enabledByDefault: false },
+  { name: "Onion Ride", website: "https://www.onionride.com/", adapter: "directory", enabledByDefault: false },
+  { name: "Fansearch", website: "https://www.fansearch.net/", adapter: "directory", enabledByDefault: false },
+  { name: "Search Encrypt", website: "https://www.searchencrypt.com/home", adapter: "directory", enabledByDefault: false },
+  { name: "The Groot Search", website: "https://groot.ssuiteoffice.com/#gsc.tab=0", adapter: "directory", enabledByDefault: false },
+  { name: "WWF Panda Search", website: "https://panda-search.org/en/", adapter: "directory", enabledByDefault: false },
+  { name: "Lukol", website: "https://www.lukol.com/", adapter: "directory", enabledByDefault: false },
+  { name: "Torry", website: "https://www.torry.io/", adapter: "specialized", enabledByDefault: false },
+  { name: "Browser.lol", website: "https://browser.lol/", adapter: "specialized", enabledByDefault: false },
+  { name: "Browserling", website: "https://www.browserling.com/", adapter: "specialized", enabledByDefault: false },
+  { name: "Secure Surf", website: "https://secure-surf.net/", adapter: "directory", enabledByDefault: false },
+  { name: "KartOO", website: "http://www.kartoo.com/", adapter: "directory", enabledByDefault: false },
+  { name: "Yippy Community", website: "https://yippy.com/", adapter: "directory", enabledByDefault: false },
+  { name: "PrivacyWall", website: "https://www.privacywall.org/", adapter: "directory", enabledByDefault: false }
 ];
