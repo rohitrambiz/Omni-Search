@@ -492,11 +492,6 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     }
     const userMessage: ChatMessage = { role: "user", content: text, attachments };
     const next = [...messages, userMessage];
-    setMessages(next);
-    setDraft("");
-    setAttachments([]);
-    setBusy(true);
-    setError("");
     const apiMessages = next.map((message): { role: string; content: string | ApiPart[] } => {
       const parts: ApiPart[] = [];
       if (message.content) parts.push({ type: "text", text: message.content });
@@ -508,15 +503,26 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       }
       return { role: message.role, content: parts.length ? parts : message.content };
     });
+    const requestPayload = JSON.stringify({
+      provider: selected.provider, model: activeModelId, apiKey: activeKey,
+      endpoint: activeEndpoint, apiFormat: selected.apiFormat,
+      thinking: selected.thinkingMode === "always" || (thinking && !!selected.thinking),
+      thinkingLevel, messages: apiMessages
+    });
+    // Vercel serverless requests have a small body limit; reject oversized base64 attachments before sending.
+    if (requestPayload.length > 4_000_000) {
+      setError("These attachments and conversation history exceed the hosted request limit. Remove some files or start a new chat, then try again.");
+      return;
+    }
+    setMessages(next);
+    setDraft("");
+    setAttachments([]);
+    setBusy(true);
+    setError("");
     try {
       const response = await fetch("/api/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: selected.provider, model: activeModelId, apiKey: activeKey,
-          endpoint: activeEndpoint, apiFormat: selected.apiFormat,
-          thinking: selected.thinkingMode === "always" || (thinking && !!selected.thinking),
-          thinkingLevel, messages: apiMessages
-        })
+        body: requestPayload
       });
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({}));
