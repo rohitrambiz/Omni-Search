@@ -51,14 +51,14 @@ const profiles: ModelProfile[] = [
   {
     id: "qwen38-groq", name: "Qwen 3.8 27B", modelId: "qwen/qwen3.8-27b",
     provider: "groq", providerName: "Groq", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "https://api.groq.com/openai/v1", icon: "Q", accent: "#e879f9",
+    endpoint: "https://api.groq.com/openai/v1", icon: "Q3", accent: "#e879f9",
     description: "Vision + thinking model for image analysis, OCR and visual questions.",
     vision: true, thinking: true, freeRoute: "FREE PLAN · RATE LIMITED"
   },
   {
     id: "gemma4-26b", name: "Gemma 4 26B A4B", modelId: "google/gemma-4-26b-a4b-it:free",
     provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "https://openrouter.ai/api/v1", icon: "◇", accent: "#67b7ff",
+    endpoint: "https://openrouter.ai/api/v1", icon: "G26", accent: "#67b7ff",
     description: "Free multimodal model with image input and configurable reasoning.",
     vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
     downloadUrl: "https://huggingface.co/google/gemma-4-26b-a4b-it"
@@ -66,7 +66,7 @@ const profiles: ModelProfile[] = [
   {
     id: "gemma4-31b", name: "Gemma 4 31B", modelId: "google/gemma-4-31b-it:free",
     provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "https://openrouter.ai/api/v1", icon: "◇", accent: "#67b7ff",
+    endpoint: "https://openrouter.ai/api/v1", icon: "G31", accent: "#67b7ff",
     description: "Free hosted vision and reasoning model; larger local download.",
     vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
     downloadUrl: "https://huggingface.co/google/gemma-4-31b-it"
@@ -74,7 +74,7 @@ const profiles: ModelProfile[] = [
   {
     id: "qwen3-vl-2b", name: "Qwen3-VL 2B", modelId: "qwen3-vl:2b",
     provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "http://localhost:11434/v1", icon: "◉", accent: "#e879f9",
+    endpoint: "http://localhost:11434/v1", icon: "Q2", accent: "#e879f9",
     description: "Small local vision-language model. Download before use.",
     vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
     downloadUrl: "https://ollama.com/library/qwen3-vl",
@@ -83,7 +83,7 @@ const profiles: ModelProfile[] = [
   {
     id: "qwen3-vl-4b", name: "Qwen3-VL 4B", modelId: "qwen3-vl:4b",
     provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "http://localhost:11434/v1", icon: "◉", accent: "#e879f9",
+    endpoint: "http://localhost:11434/v1", icon: "Q4", accent: "#e879f9",
     description: "3.3 GB Ollama model; a useful small local vision option.",
     vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
     downloadUrl: "https://ollama.com/library/qwen3-vl",
@@ -97,6 +97,13 @@ const profiles: ModelProfile[] = [
     vision: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
     downloadUrl: "https://ollama.com/library/moondream",
     downloadCommand: "ollama run moondream"
+  },
+  {
+    id: "custom-model", name: "Custom model", modelId: "",
+    provider: "custom", providerName: "Custom OpenAI-compatible", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "", icon: "+", accent: "#a99aff",
+    description: "Connect a compatible endpoint and enter its model ID in Manage API Keys.",
+    freeRoute: "CUSTOM PROVIDER"
   },
 ];
 
@@ -214,7 +221,6 @@ export default function ChatWorkspace() {
   const activeModelId = selected.modelId || connected?.modelId || "";
   const activeEndpoint = connected?.endpoint || selected.endpoint;
   const activeKey = connected?.apiKey || "";
-  const providerMeta = providerOptions.find((provider) => provider.id === selected.provider) || providerOptions[0];
   const filteredProfiles = useMemo(() => profiles.filter((profile) => {
     const query = selectorQuery.trim().toLowerCase();
     return !query || [profile.name, profile.providerName, profile.modelId, profile.description].some((value) => value.toLowerCase().includes(query));
