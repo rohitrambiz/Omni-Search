@@ -171,3 +171,13 @@ body{background:#0b0e12;color:#e7edf2}.app{background:#0b0e12}.side{background:#
  .cm-messageList{gap:20px}
  .cm-modalActions{flex-wrap:wrap}
 }
+
+
+/* Model chooser rows, install hints, and document attachments */
+.cm-modelChoice{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+.cm-modelChoice>button{width:100%;min-width:0;display:flex;align-items:center;gap:9px;text-align:left}
+.cm-modelChoice>a{grid-column:2;grid-row:1;align-self:center;padding:6px 8px;border:1px solid #3a4760;border-radius:7px;background:#1a2535;color:#c9c0ff;text-decoration:none;font-size:8px;white-space:nowrap}
+.cm-modelChoice>a:hover{border-color:#8678c8;color:#eee9ff}
+.cm-modelChoice>.cm-downloadCommand{grid-column:1/-1;padding:0 7px 5px 43px;color:#91a0b5;font:8px "DM Mono",monospace;overflow-wrap:anywhere}
+.cm-modelChoice .cm-brandMark{font-size:9px;letter-spacing:-.3px}
+.cm-documentPreview{display:grid;place-items:center;min-height:76px;border-radius:6px;background:linear-gradient(135deg,#26213e,#162637);color:#d4caff;font:700 15px "DM Mono";letter-spacing:1px}
