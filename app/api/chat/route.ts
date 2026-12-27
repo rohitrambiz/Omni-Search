@@ -36,8 +36,11 @@ function safeEndpoint(raw: string, fallback: string, allowLocal: boolean) {
   const h = u.hostname.toLowerCase();
   if (allowLocal) {
     if (!["localhost", "127.0.0.1", "::1"].includes(h)) throw new Error("For Ollama, use localhost, 127.0.0.1 or ::1. Remote/private endpoints must use a separately secured connector.");
-  } else if (["localhost", "127.0.0.1", "::1"].includes(h) || h.endsWith(".local") || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) {
-    throw new Error("Hosted OmniSearch cannot reach a user's local/private endpoint. Run OmniSearch locally beside Ollama or use a reachable HTTPS endpoint.");
+  } else {
+    if (u.protocol !== "https:") throw new Error("Remote provider endpoints must use HTTPS to protect your API key.");
+    if (["localhost", "127.0.0.1", "::1"].includes(h) || h.endsWith(".local") || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) {
+      throw new Error("Hosted OmniSearch cannot reach a user local/private endpoint. Run OmniSearch locally beside Ollama or use a reachable HTTPS endpoint.");
+    }
   }
   return u.toString().replace(/\/$/, "");
 }
