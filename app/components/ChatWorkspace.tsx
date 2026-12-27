@@ -682,8 +682,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
 
       <div className="cm-composerDock">
         <div className="cm-composer">
-          {!!attachments.length && <div className="cm-pendingAttachments">{attachments.map((attachment) => <div key={attachment.id} className="cm-pendingFile"><span>{attachment.type.startsWith("video/") ? "▣" : attachment.type === "application/pdf" ? "PDF" : attachment.textContent !== undefined ? "TXT" : "▧"}</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024).toFixed(0)} KB</small></div><button aria-label="Remove attachment" onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>×</button></div>)}</div>}
-          <div className="cm-composerTop">
+           <div className="cm-composerTop">
             <div className="cm-selectorWrap">
               <button className={"cm-modelTrigger " + (selectorOpen ? "open" : "")} onClick={() => { setSelectorOpen((open) => !open); setManageOpen(false); }} aria-expanded={selectorOpen}>
                 {renderProviderIcon(selected)}<span><b>{selected.name}</b><small>{selected.providerName}</small></span><i>⌄</i>
@@ -706,6 +705,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           <textarea className="cm-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); } }} placeholder={composerMode === "search" ? "Search across all connected search engines…" : selected.vision ? "Ask about an image, document or video…" : "Message your selected model…"} rows={2}/>
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
+              {!!attachments.length && <div className="cm-pendingAttachments">{attachments.map((attachment) => <div key={attachment.id} className="cm-pendingFile"><span>{attachment.type.startsWith("video/") ? "▣" : attachment.type === "application/pdf" ? "PDF" : attachment.textContent !== undefined ? "TXT" : "▧"}</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024).toFixed(0)} KB</small></div><button aria-label="Remove attachment" onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>×</button></div>)}</div>}
               {selected.vision && <>
                 <input className="cm-hiddenFileInput" ref={fileInputRef} type="file" aria-hidden="true" tabIndex={-1} accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
