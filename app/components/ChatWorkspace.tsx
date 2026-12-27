@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-type ProviderId = "groq" | "deepseek" | "google" | "openrouter" | "ollama" | "custom";
-type ApiFormat = "openai-chat-completions" | "gemini-generate-content";
+type ProviderId = "groq" | "deepseek" | "google" | "openrouter" | "ollama" | "custom" | "openai" | "anthropic" | "cerebras" | "sambanova" | "together" | "fireworks" | "deepinfra" | "novita" | "siliconflow" | "alibaba" | "mistral" | "xai";
+type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-generate-content";
 type ModelProfile = {
   id: string;
   name: string;
@@ -28,6 +28,7 @@ type ModelProfile = {
 type Connection = { apiKey: string; endpoint: string; modelId: string };
 type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
 type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };
+type SearchHit = { title: string; url: string; snippet: string; engine: string; sources?: string[] };
 type ApiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail: "auto" } }
@@ -117,6 +118,18 @@ const profiles: ModelProfile[] = [
 
 const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat }[] = [
   { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content" },
+  { id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1", icon: "◎", accent: "#74aa9c", format: "openai-chat-completions" },
+  { id: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com/v1", icon: "A", accent: "#d97757", format: "anthropic-messages" },
+  { id: "cerebras", name: "Cerebras", endpoint: "https://api.cerebras.ai/v1", icon: "C", accent: "#f59e0b", format: "openai-chat-completions" },
+  { id: "sambanova", name: "SambaNova", endpoint: "https://api.sambanova.ai/v1", icon: "S", accent: "#e879f9", format: "openai-chat-completions" },
+  { id: "together", name: "Together AI", endpoint: "https://api.together.xyz/v1", icon: "T", accent: "#61c9ae", format: "openai-chat-completions" },
+  { id: "fireworks", name: "Fireworks AI", endpoint: "https://api.fireworks.ai/inference/v1", icon: "F", accent: "#fb7185", format: "openai-chat-completions" },
+  { id: "deepinfra", name: "DeepInfra", endpoint: "https://api.deepinfra.com/v1/openai", icon: "D", accent: "#60a5fa", format: "openai-chat-completions" },
+  { id: "novita", name: "Novita AI", endpoint: "https://api.novita.ai/v3/openai", icon: "N", accent: "#a78bfa", format: "openai-chat-completions" },
+  { id: "siliconflow", name: "SiliconFlow", endpoint: "https://api.siliconflow.com/v1", icon: "SF", accent: "#38bdf8", format: "openai-chat-completions" },
+  { id: "alibaba", name: "Alibaba Model Studio", endpoint: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", icon: "阿", accent: "#fb923c", format: "openai-chat-completions" },
+  { id: "mistral", name: "Mistral", endpoint: "https://api.mistral.ai/v1", icon: "M", accent: "#f97316", format: "openai-chat-completions" },
+  { id: "xai", name: "xAI", endpoint: "https://api.x.ai/v1", icon: "X", accent: "#e5e7eb", format: "openai-chat-completions" },
   { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b", format: "openai-chat-completions" },
   { id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff", format: "openai-chat-completions" },
   { id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", icon: "O", accent: "#d1a0ff", format: "openai-chat-completions" },
@@ -192,6 +205,11 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
 
 export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
   const [selectedId, setSelectedId] = useState("gpt-oss-groq");
+  const [dynamicProfiles, setDynamicProfiles] = useState<ModelProfile[]>([]);
+  const [composerMode, setComposerMode] = useState<"search" | "chat">("search");
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [searchSources, setSearchSources] = useState<string[]>([]);
+  const [searchBusy, setSearchBusy] = useState(false);
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -224,15 +242,15 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
   const bottomRef = useRef<HTMLDivElement>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const selected = profiles.find((profile) => profile.id === selectedId) || profiles[0];
+  const selected = [...profiles, ...dynamicProfiles].find((profile) => profile.id === selectedId) || profiles[0];
   const connected = connections[selected.provider];
   const activeModelId = selected.modelId || connected?.modelId || "";
   const activeEndpoint = connected?.endpoint || selected.endpoint;
   const activeKey = connected?.apiKey || "";
-  const filteredProfiles = useMemo(() => profiles.filter((profile) => {
+  const filteredProfiles = useMemo(() => [...profiles, ...dynamicProfiles].filter((profile) => {
     const query = selectorQuery.trim().toLowerCase();
     return !query || [profile.name, profile.providerName, profile.modelId, profile.description].some((value) => value.toLowerCase().includes(query));
-  }), [selectorQuery]);
+  }), [selectorQuery, dynamicProfiles]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -275,6 +293,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
   }
 
   function chooseProfile(profile: ModelProfile) {
+    setComposerMode("chat");
     setSelectedId(profile.id);
     setThinking(false);
     setSelectorOpen(false);
@@ -414,6 +433,22 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     else if (key === "enter") setDraft((current) => current + "\n");
     else if (key === "clear") setDraft("");
     else setDraft((current) => current + key);
+  }
+
+  async function discoverProviderModels() {
+    setTesting(true); setTestMessage("Discovering models from provider…");
+    try {
+      const response = await fetch("/api/models", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider:providerId,endpoint:providerEndpoint,apiKey:providerKey}) });
+      const data = await response.json(); if(!response.ok) throw new Error(data.error || "Model discovery failed.");
+      const mapped: ModelProfile[] = (data.models || []).map((model:any) => {
+        const modalities = Array.isArray(model.inputModalities) ? model.inputModalities.map((x:any)=>String(x).toLowerCase()) : [];
+        const vision = modalities.some((x:string)=>x.includes("image")) || /vision|vl|multimodal/i.test(model.id+" "+model.name);
+        const provider = providerOptions.find((x)=>x.id===providerId);
+        return {id:"discovered-"+providerId+"-"+model.id,name:model.name||model.id,modelId:model.id,provider:providerId,providerName:provider?.name||providerId,category:vision?"vision":"text",apiFormat:provider?.format||"openai-chat-completions",endpoint:providerEndpoint,icon:provider?.icon||"AI",accent:provider?.accent||"#8b8cff",description:"Discovered from the provider model catalogue. Verify image and reasoning capabilities in provider documentation.",vision};
+      });
+      setDynamicProfiles(current=>[...current.filter(x=>x.provider!==providerId),...mapped]);
+      setTestMessage("Discovered "+mapped.length+" models. Provider model IDs were fetched automatically.");
+    } catch(e) { setTestMessage(e instanceof Error?e.message:"Model discovery failed."); } finally { setTesting(false); }
   }
 
   async function testConnection() {
@@ -582,6 +617,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       </div>
 
       <div className="cm-conversation">
+        {searchResults.length > 0 && <div className="cm-searchResults"><div className="cm-searchSummary"><b>{searchResults.length} unique web results</b><span>{searchSources.join(" · ")}</span></div>{searchResults.map((hit, index) => <article key={hit.url + index}><small>{(hit.sources || [hit.engine]).join(" · ")}</small><a href={hit.url} target="_blank" rel="noreferrer">{hit.title}</a><p>{hit.snippet}</p><span>{new URL(hit.url).hostname}</span></article>)}</div>}
         {messages.length === 0 ? (
           <div className="cm-welcome">
             <div className="cm-welcomeGlyph">✦</div>
@@ -604,7 +640,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 </div>
               </article>
             ))}
-            {busy && <div className="cm-thinking"><span/><span/><span/> {(thinking || selected.thinkingMode === "always") ? "Thinking through your request…" : "Generating response…"}</div>}
+            {(busy || searchBusy) && <div className="cm-thinking"><span/><span/><span/> {(thinking || selected.thinkingMode === "always") ? "Thinking through your request…" : "Generating response…"}</div>}
             <div ref={bottomRef}/>
           </div>
         )}
@@ -619,7 +655,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 {renderProviderIcon(selected)}<span><b>{selected.name}</b><small>{selected.providerName}</small></span><i>⌄</i>
               </button>
               {selectorOpen && <div className="cm-modelMenu">
-                <div className="cm-modelMenuHead"><b>Select a model</b><button onClick={openProviderManager}>Manage API keys ↗</button></div>
+                <div className="cm-modelMenuHead"><b>Select a mode or model</b><button onClick={openProviderManager}>Manage API keys ↗</button></div>\n                <button className={"cm-modelChoice " + (composerMode === "search" ? "active" : "")} onClick={() => { setComposerMode("search"); setSelectorOpen(false); }}><span className="cm-brandMark">⌕</span><span><b>Universal Web Search</b><small>Search all configured engines · merge and deduplicate results</small><em>SEARCH MODE</em></span>{composerMode === "search" && <strong>✓</strong>}</button>
                 <input value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} placeholder="Search models and providers…" autoFocus/>
                 <div className="cm-modelGroup"><span>GENERAL AI MODELS</span>
                   {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text{profile.thinkingMode === "always" ? " · Think always-on" : profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}{profile.downloadCommand && <small className="cm-downloadCommand">{profile.downloadCommand}</small>}</div>)}
@@ -630,10 +666,10 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 <button className="cm-manageFull" onClick={openProviderManager}>＋ Manage API keys & connections</button>
               </div>}
             </div>
-            <div className="cm-composerHint">{selected.offline ? "LOCAL MODEL" : selected.vision ? "VISION ENABLED" : "GENERAL AI"}</div>
+            <div className="cm-composerHint">{composerMode === "search" ? "MULTI-ENGINE SEARCH" : selected.offline ? "LOCAL MODEL" : selected.vision ? "VISION ENABLED" : "GENERAL AI"}</div>
           </div>
 
-          <textarea className="cm-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); } }} placeholder={selected.vision ? "Ask about an image, document or video…" : "Message your selected model…"} rows={2}/>
+          <textarea className="cm-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); } }} placeholder={composerMode === "search" ? "Search across all connected search engines…" : selected.vision ? "Ask about an image, document or video…" : "Message your selected model…"} rows={2}/>
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
               {selected.vision && <>
@@ -642,13 +678,13 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
               </>}
-              {selected.thinking && selected.thinkingMode !== "always" && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}{selected.thinkingMode === "always" && <span className="cm-thinkAlways">✧ Think · Always on</span>}
-              {thinking && selected.thinking && selected.thinkingMode !== "always" && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
+              {composerMode === "chat" && selected.thinking && selected.thinkingMode !== "always" && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}{composerMode === "chat" && selected.thinkingMode === "always" && <span className="cm-thinkAlways">✧ Think · Always on</span>}
+              {composerMode === "chat" && thinking && selected.thinking && selected.thinkingMode !== "always" && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
             </div>
             <div className="cm-alwaysTools">
               <button className={"cm-toolIcon " + (keyboardOpen ? "active" : "")} onClick={() => setKeyboardOpen((value) => !value)} title="Open floating keyboard" aria-label="Toggle floating keyboard">⌨</button>
               <button className={"cm-toolIcon " + (voiceActive ? "active recording" : "")} onClick={toggleVoice} title="Voice typing" aria-label="Toggle microphone">🎙</button>
-              <button className="cm-send" onClick={sendChat} disabled={busy || (!draft.trim() && attachments.length === 0)}>{busy ? "…" : "Send ↗"}</button>
+              <button className="cm-send" onClick={sendChat} disabled={busy || searchBusy || (!draft.trim() && attachments.length === 0)}>{busy || searchBusy ? "…" : composerMode === "search" ? "Search ↗" : "Send ↗"}</button>
             </div>
           </div>
         </div>
@@ -657,7 +693,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           {["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row) => <div className="cm-keyRow" key={row}>{row.split("").map((key) => <button key={key} onClick={() => pressKey(key)}>{key}</button>)}</div>)}
           <div className="cm-keyRow special"><button onClick={() => pressKey("clear")}>Clear</button><button onClick={() => pressKey("space")}>Space</button><button onClick={() => pressKey("⌫")}>⌫</button><button onClick={() => pressKey("enter")}>↵</button></div>
         </div>}
-        <div className="cm-composerFoot"><span>{selected.providerName} · {activeModelId}</span><span>{selected.offline ? (connected ? "Ollama connected · verify model is installed" : "Offline download required") : connected ? "Provider connected" : "Connect provider to start"}</span></div>
+        <div className="cm-composerFoot"><span>{composerMode === "search" ? "Search engines run behind the scenes · source attribution enabled" : selected.providerName + " · " + activeModelId}</span><span>{selected.offline ? (connected ? "Ollama connected · verify model is installed" : "Offline download required") : connected ? "Provider connected" : "Connect provider to start"}</span></div>
       </div>
 
       {error && <div className="cm-inlineError" role="alert">{error}<button onClick={() => setError("")}>×</button></div>}
@@ -667,13 +703,13 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
 
       {manageOpen && <div className="cm-overlay" onClick={() => setManageOpen(false)}><section className="cm-providerModal" onClick={(event) => event.stopPropagation()}>
         <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Connect the provider selected in the model menu. Ollama works when OmniSearch and Ollama run on the same computer.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
-        <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}><option value="google">Google AI Studio</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama · Local</option><option value="custom">Custom OpenAI-compatible</option></select></label>
+        <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}>{providerOptions.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
         <label>API key{providerId === "ollama" ? " (not required for local Ollama)" : ""}<div className="cm-secretField"><input type={showKey ? "text" : "password"} value={providerKey} onChange={(event) => setProviderKey(event.target.value)} placeholder={providerId === "ollama" ? "Not required" : "Paste your personal API key"}/><button onClick={() => setShowKey((value) => !value)}>{showKey ? "Hide" : "Show"}</button></div></label>
         <label>Base URL / endpoint<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder="https://api.provider.com/v1"/></label>
         <label>Model ID (optional; required for Custom model)<input value={providerModelId} onChange={(event) => setProviderModelId(event.target.value)} placeholder="e.g. provider/model-name"/></label>
         <div className="cm-providerHint"><b>Connected providers</b><div>{providerOptions.map((provider) => <div className="cm-connectedRow" key={provider.id}><span className="cm-brandMark" style={{ "--brand": provider.accent } as React.CSSProperties}>{provider.icon}</span><span>{provider.name}</span><small>{connections[provider.id] ? "Connected" : "Not connected"}</small>{connections[provider.id] && <button onClick={() => setConnections((current) => { const copy = { ...current }; delete copy[provider.id]; return copy; })}>Remove</button>}</div>)}</div></div>
         {testMessage && <p className="cm-testMessage">{testMessage}</p>}
-        <div className="cm-modalActions"><button className="cm-testButton" onClick={testConnection} disabled={testing}>{testing ? "Testing…" : "Test connection"}</button><button className="cm-saveButton" onClick={saveConnection}>Save provider</button></div>
+        <div className="cm-modalActions"><button className="cm-testButton" onClick={discoverProviderModels} disabled={testing}>Discover models</button><button className="cm-testButton" onClick={testConnection} disabled={testing}>{testing ? "Testing…" : "Test connection"}</button><button className="cm-saveButton" onClick={saveConnection}>Save provider</button></div>
         <p className="cm-securityNote">Security note: this prototype stores keys only in live component state; refreshing the page clears them. It is not an encrypted multi-user credential vault. Never deploy with shared credentials.</p>
       </section></div>}
     </section>
