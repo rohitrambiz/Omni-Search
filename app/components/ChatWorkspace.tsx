@@ -334,7 +334,16 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     if (rejected) setError("Some files were skipped. Supported: images up to 12 MB, text/CSV/JSON up to 512 KB, and for Gemini models PDFs up to 15 MB and video up to 20 MB.");
     try {
       const next = await Promise.all(allowed.map(readFile));
-      setAttachments((current) => [...current, ...next]);
+      setAttachments((current) => {
+        const seen = new Set(current.map((item) => `${item.name.toLowerCase()}|${item.type}|${item.size}`));
+        const unique = next.filter((item) => {
+          const key = `${item.name.toLowerCase()}|${item.type}|${item.size}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        return [...current, ...unique];
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Attachment failed.");
     }
@@ -698,7 +707,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
               {selected.vision && <>
-                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
+                <input className="cm-hiddenFileInput" ref={fileInputRef} type="file" aria-hidden="true" tabIndex={-1} accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
