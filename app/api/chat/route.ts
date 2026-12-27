@@ -100,9 +100,21 @@ function normalizedStream(upstream: ReadableStream<Uint8Array>, format: ApiForma
               text = data.choices?.[0]?.delta?.content || "";
             }
             if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\n\n"));
-          } catch { /* Ignore non-JSON provider event frames. */ }
+          } catch { /* Ignore non-JSON stream frames. */ }
         }
         if (done) {
+          if (buffer.trim()) {
+            const raw = buffer.startsWith("data:") ? buffer.slice(5).trim() : "";
+            if (raw && raw !== "[DONE]") {
+              try {
+                const data = JSON.parse(raw);
+                const text = format === "gemini-generate-content"
+                  ? (data.candidates?.[0]?.content?.parts || []).filter((part: any) => !part.thought).map((part: any) => part.text || "").join("")
+                  : format === "anthropic-messages" && data.type === "content_block_delta" ? data.delta?.text || "" : "";
+                if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\n\n"));
+              } catch { /* Ignore an incomplete trailing event. */ }
+            }
+          }
           controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
         }
@@ -178,7 +190,7 @@ export async function POST(req: NextRequest) {
         ...(system.length ? { systemInstruction: { parts: system } } : {}),
         generationConfig: {
           temperature: 0.4,
-          ...(typeof b.thinking === "boolean" ? { thinkingConfig: b.thinking ? { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } : { thinkingLevel: "LOW" } } : {})
+          ...(typeof b.thinking === "boolean" ? { thinkingConfig: b.thinking ? { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } : { thinkingLevel: "MINIMAL" } } : {})
         },
       };
     } else {
