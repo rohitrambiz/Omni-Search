@@ -37,8 +37,8 @@ type ApiPart =
 
 const profiles: ModelProfile[] = [
   {
-    id: "nvidia-nim-catalog", name: "NVIDIA NIM · Choose catalog model", modelId: "",
-    provider: "nvidia", providerName: "NVIDIA NIM", category: "text", apiFormat: "openai-chat-completions",
+    id: "nvidia-nim-catalog", name: "NVIDIA Build / NIM · Choose catalog model", modelId: "",
+    provider: "nvidia", providerName: "NVIDIA Build / NIM", category: "text", apiFormat: "openai-chat-completions",
     endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900",
     description: "Free NVIDIA Developer API access for prototyping. Discover models or paste a model ID from NVIDIA Build.",
     freeRoute: "FREE DEV API · LIMITS APPLY"
@@ -132,7 +132,7 @@ const profiles: ModelProfile[] = [
 
 const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat }[] = [
   { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content" },
-  { id: "nvidia", name: "NVIDIA NIM", endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900", format: "openai-chat-completions" },
+  { id: "nvidia", name: "NVIDIA Build / NIM", endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900", format: "openai-chat-completions" },
   { id: "cloudflare", name: "Cloudflare Workers AI", endpoint: "", icon: "CF", accent: "#f38020", format: "openai-chat-completions" },
   { id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1", icon: "◎", accent: "#74aa9c", format: "openai-chat-completions" },
   { id: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com/v1", icon: "A", accent: "#d97757", format: "anthropic-messages" },
@@ -727,7 +727,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       {cameraOpen && <div className="cm-overlay" onClick={stopCamera}><div className="cm-cameraModal" onClick={(event) => event.stopPropagation()}><div className="cm-modalHead"><div><span className="cm-eyebrow">VISION INPUT</span><h2>Live camera</h2></div><button onClick={stopCamera}>×</button></div><video ref={videoRef} autoPlay playsInline muted/><div className="cm-modalActions"><span>Capture a frame to attach it to your message.</span><button onClick={captureImage}>Capture image</button></div></div></div>}
 
       {manageOpen && <div className="cm-overlay" onClick={() => setManageOpen(false)}><section className="cm-providerModal" onClick={(event) => event.stopPropagation()}>
-        <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Free-first provider list: Google AI Studio, Groq, OpenRouter free routes, NVIDIA NIM developer endpoints, Cloudflare Workers AI free allocation and local Ollama appear first. Free hosted access requires provider credentials and has limits; Cloudflare includes 10,000 Neurons/day, and some models require a paid plan. NVIDIA developer endpoints are for prototyping/testing, not production. Paid providers remain optional. Ollama works when OmniSearch and Ollama run on the same computer.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
+        <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Free-first provider list: Google AI Studio, Groq, OpenRouter free routes, NVIDIA Build / NIM developer endpoints, Cloudflare Workers AI free allocation and local Ollama appear first. Free hosted access requires provider credentials and has limits; Cloudflare includes 10,000 Neurons/day, and some models require a paid plan. NVIDIA developer endpoints are for prototyping/testing, not production. Paid providers remain optional. Ollama works when OmniSearch and Ollama run on the same computer.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
         <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}>{orderedProviderOptions.map((provider) => <option key={provider.id} value={provider.id}>{provider.id === "nvidia" ? "FREE DEV TIER · " : provider.id === "cloudflare" ? "FREE DAILY ALLOCATION · " : freeProviderIds.has(provider.id) ? "FREE TIER / LOCAL · " : "PAID / OTHER · "}{provider.name}</option>)}</select></label>
         <label>API key{providerId === "ollama" ? " (not required for local Ollama)" : ""}<div className="cm-secretField"><input type={showKey ? "text" : "password"} value={providerKey} onChange={(event) => setProviderKey(event.target.value)} placeholder={providerId === "ollama" ? "Not required" : "Paste your personal API key"}/><button onClick={() => setShowKey((value) => !value)}>{showKey ? "Hide" : "Show"}</button></div></label>
         <label>{providerId === "cloudflare" ? "Workers AI endpoint (include your Cloudflare Account ID)" : "Base URL / endpoint"}<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder={providerId === "cloudflare" ? "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1" : "https://api.provider.com/v1"}/></label>
