@@ -1,5 +1,5 @@
 // Provider directory. Runtime model IDs must be discovered from provider APIs, never hardcoded as the source of truth.
-export type AIProviderSource={name:string;website:string;modelCatalog:string;apiStyle:"openai-compatible"|"gemini"|"anthropic"|"native";};
+export type AIProviderSource={name:string;website:string;modelCatalog:string;apiStyle:"openai-compatible"|"gemini"|"anthropic"|"native";accessNote?:string;};
 export const aiProviderSources:AIProviderSource[]=[
   {
     "name": "OpenAI",
@@ -64,14 +64,16 @@ export const aiProviderSources:AIProviderSource[]=[
   {
     "name": "NVIDIA NIM",
     "website": "https://build.nvidia.com/",
-    "modelCatalog": "https://docs.api.nvidia.com/nim/reference",
-    "apiStyle": "openai-compatible"
+    "modelCatalog": "https://docs.api.nvidia.com/nim/reference/llm-apis",
+    "apiStyle": "openai-compatible",
+    "accessNote": "Free NVIDIA Developer Program hosted API access for prototyping and development; usage limits apply and production requires an applicable license."
   },
   {
     "name": "Cloudflare Workers AI",
     "website": "https://dash.cloudflare.com/",
-    "modelCatalog": "https://developers.cloudflare.com/workers-ai/",
-    "apiStyle": "native"
+    "modelCatalog": "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/",
+    "apiStyle": "openai-compatible",
+    "accessNote": "Free Workers plan includes 10,000 Neurons per day; some models require a paid plan. Requires Account ID and API token."
   },
   {
     "name": "Cerebras",
