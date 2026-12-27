@@ -678,7 +678,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
             <div className="cm-alwaysTools">
               <button className={"cm-toolIcon " + (keyboardOpen ? "active" : "")} onClick={() => setKeyboardOpen((value) => !value)} title="Open floating keyboard" aria-label="Toggle floating keyboard">⌨</button>
               <button className={"cm-toolIcon " + (voiceActive ? "active recording" : "")} onClick={toggleVoice} title="Voice typing" aria-label="Toggle microphone">🎙</button>
-              <button className="cm-send" onClick={sendChat} disabled={busy || (!draft.trim() && attachments.length === 0)}>{busy || searchBusy ? "…" : composerMode === "search" ? "Search ↗" : "Send ↗"}</button>
+              <button className="cm-send" onClick={sendChat} disabled={busy || searchBusy || (!draft.trim() && attachments.length === 0)}>{busy || searchBusy ? "…" : composerMode === "search" ? "Search ↗" : "Send ↗"}</button>
             </div>
           </div>
         </div>
