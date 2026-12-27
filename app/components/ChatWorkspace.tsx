@@ -189,7 +189,7 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
   }
 }
 
-export default function ChatWorkspace() {
+export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
   const [selectedId, setSelectedId] = useState("gpt-oss-groq");
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -240,6 +240,21 @@ export default function ChatWorkspace() {
   useEffect(() => {
     if (cameraOpen && cameraStream && videoRef.current) videoRef.current.srcObject = cameraStream;
   }, [cameraOpen, cameraStream]);
+
+  useEffect(() => {
+    if (!hidden) return;
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    setCameraStream(null);
+    setCameraOpen(false);
+    if (recordingTimerRef.current) clearTimeout(recordingTimerRef.current);
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    if (recognitionRef.current) recognitionRef.current.stop?.();
+    setRecording(false);
+    setVoiceActive(false);
+    setKeyboardOpen(false);
+    setSelectorOpen(false);
+    setManageOpen(false);
+  }, [hidden]);
 
   useEffect(() => () => {
     cameraStream?.getTracks().forEach((track) => track.stop());
@@ -553,7 +568,7 @@ export default function ChatWorkspace() {
   }
 
   return (
-    <section className="cm-shell" aria-label="OmniSearch AI chat">
+    <section className="cm-shell" aria-label="OmniSearch AI chat" style={hidden ? { display: "none" } : undefined}>
       <div className="cm-chatHeader">
         <div><span className="cm-eyebrow">MULTI-MODEL WORKSPACE</span><h1>Chat <em>with intelligence.</em></h1><p>One conversation space for general AI, vision and local models.</p></div>
         <button className="cm-newChat" onClick={() => { setMessages([]); setDraft(""); setAttachments([]); setError(""); }}>＋ New chat</button>
