@@ -650,7 +650,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           {["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row) => <div className="cm-keyRow" key={row}>{row.split("").map((key) => <button key={key} onClick={() => pressKey(key)}>{key}</button>)}</div>)}
           <div className="cm-keyRow special"><button onClick={() => pressKey("clear")}>Clear</button><button onClick={() => pressKey("space")}>Space</button><button onClick={() => pressKey("⌫")}>⌫</button><button onClick={() => pressKey("enter")}>↵</button></div>
         </div>}
-        <div className="cm-composerFoot"><span>{selected.providerName} · {activeModelId}</span><span>{selected.offline ? "Requires local model download" : connected ? "Provider connected" : "Connect provider to start"}</span></div>
+        <div className="cm-composerFoot"><span>{selected.providerName} · {activeModelId}</span><span>{selected.offline ? (connected ? "Ollama connected · verify model is installed" : "Offline download required") : connected ? "Provider connected" : "Connect provider to start"}</span></div>
       </div>
 
       {error && <div className="cm-inlineError" role="alert">{error}<button onClick={() => setError("")}>×</button></div>}
