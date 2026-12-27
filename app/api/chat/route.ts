@@ -43,7 +43,7 @@ function safeEndpoint(raw: string, fallback: string, allowLocal: boolean) {
 }
 
 function dataUrlParts(url: string) {
-  const match = /^data:([^;,]+);base64,([\\s\\S]+)$/.exec(url);
+  const match = /^data:([^;,]+);base64,([\s\S]+)$/.exec(url);
   if (!match) throw new Error("Only base64 data URLs are supported for inline image/video attachments.");
   return { mimeType: match[1], data: match[2] };
 }
