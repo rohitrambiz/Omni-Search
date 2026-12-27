@@ -27,7 +27,8 @@ type ModelProfile = {
 };
 type Connection = { apiKey: string; endpoint: string; modelId: string };
 type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
-type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };\ntype SearchHit = { title: string; url: string; snippet: string; engine: string; sources?: string[] };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };
+type SearchHit = { title: string; url: string; snippet: string; engine: string; sources?: string[] };
 type ApiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail: "auto" } }
@@ -203,7 +204,12 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
 }
 
 export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
-  const [selectedId, setSelectedId] = useState("gpt-oss-groq");\n  const [dynamicProfiles, setDynamicProfiles] = useState<ModelProfile[]>([]);\n  const [composerMode, setComposerMode] = useState<"search" | "chat">("search");\n  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);\n  const [searchSources, setSearchSources] = useState<string[]>([]);\n  const [searchBusy, setSearchBusy] = useState(false);
+  const [selectedId, setSelectedId] = useState("gpt-oss-groq");
+  const [dynamicProfiles, setDynamicProfiles] = useState<ModelProfile[]>([]);
+  const [composerMode, setComposerMode] = useState<"search" | "chat">("search");
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [searchSources, setSearchSources] = useState<string[]>([]);
+  const [searchBusy, setSearchBusy] = useState(false);
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
