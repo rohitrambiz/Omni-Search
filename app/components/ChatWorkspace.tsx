@@ -23,7 +23,7 @@ type ModelProfile = {
   freeRoute?: string;
 };
 type Connection = { apiKey: string; endpoint: string; modelId: string };
-type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number };
+type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
 type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
 type ApiPart =
   | { type: "text"; text: string }
@@ -162,7 +162,7 @@ export default function ChatWorkspace() {
     const files = Array.from(fileList);
     const allowed = files.filter((file) => file.type.startsWith("image/") || (selected.videoInput && file.type.startsWith("video/")));
     const rejected = files.length - allowed.length;
-    if (rejected) setError(selected.videoInput ? "Only image and supported video files can be attached." : "This model accepts image attachments only. Select a video-capable model for video files.");
+    if (rejected) setError("Some files were skipped. Supported: images (12 MB), text/CSV/JSON (512 KB), and for Gemini models PDFs (15 MB) and video (20 MB).");
     try {
       const next = await Promise.all(allowed.map(readFile));
       setAttachments((current) => [...current, ...next]);
@@ -434,7 +434,7 @@ export default function ChatWorkspace() {
 
       <div className="cm-composerDock">
         <div className="cm-composer">
-          {!!attachments.length && <div className="cm-pendingAttachments">{attachments.map((attachment) => <div key={attachment.id} className="cm-pendingFile"><span>{attachment.type.startsWith("video/") ? "▣" : "▧"}</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024).toFixed(0)} KB</small></div><button aria-label="Remove attachment" onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>×</button></div>)}</div>}
+          {!!attachments.length && <div className="cm-pendingAttachments">{attachments.map((attachment) => <div key={attachment.id} className="cm-pendingFile"><span>{attachment.type.startsWith("video/") ? "▣" : attachment.type === "application/pdf" ? "PDF" : attachment.textContent !== undefined ? "TXT" : "▧"}</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024).toFixed(0)} KB</small></div><button aria-label="Remove attachment" onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>×</button></div>)}</div>}
           <div className="cm-composerTop">
             <div className="cm-selectorWrap">
               <button className={"cm-modelTrigger " + (selectorOpen ? "open" : "")} onClick={() => { setSelectorOpen((open) => !open); setManageOpen(false); }} aria-expanded={selectorOpen}>
@@ -459,7 +459,7 @@ export default function ChatWorkspace() {
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
               {selected.vision && <>
-                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*" : "image/*"} multiple hidden onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
+                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json" : "image/*,.txt,.md,.csv,.json"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {selected.videoInput && <button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record a video"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
