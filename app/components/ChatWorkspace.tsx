@@ -18,6 +18,7 @@ type ModelProfile = {
   description: string;
   vision?: boolean;
   thinking?: boolean;
+  thinkingMode?: "toggle" | "always";
   videoInput?: boolean;
   offline?: boolean;
   freeRoute?: string;
@@ -76,7 +77,7 @@ const profiles: ModelProfile[] = [
     provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
     endpoint: "http://localhost:11434/v1", icon: "Q2", accent: "#e879f9",
     description: "Small local vision-language model. Download before use.",
-    vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
+    vision: true, thinking: true, thinkingMode: "always", offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
     downloadUrl: "https://ollama.com/library/qwen3-vl",
     downloadCommand: "ollama run qwen3-vl:2b-thinking-q4_K_M"
   },
@@ -513,7 +514,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         body: JSON.stringify({
           provider: selected.provider, model: activeModelId, apiKey: activeKey,
           endpoint: activeEndpoint, apiFormat: selected.apiFormat,
-          thinking: thinking && selected.thinking,
+          thinking: selected.thinkingMode === "always" || (thinking && !!selected.thinking),
           thinkingLevel, messages: apiMessages
         })
       });
@@ -597,7 +598,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 </div>
               </article>
             ))}
-            {busy && <div className="cm-thinking"><span/><span/><span/> {thinking ? "Thinking through your request…" : "Generating response…"}</div>}
+            {busy && <div className="cm-thinking"><span/><span/><span/> {(thinking || selected.thinkingMode === "always") ? "Thinking through your request…" : "Generating response…"}</div>}
             <div ref={bottomRef}/>
           </div>
         )}
@@ -615,7 +616,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 <div className="cm-modelMenuHead"><b>Select a model</b><button onClick={openProviderManager}>Manage API keys ↗</button></div>
                 <input value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} placeholder="Search models and providers…" autoFocus/>
                 <div className="cm-modelGroup"><span>GENERAL AI MODELS</span>
-                  {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text{profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}{profile.downloadCommand && <small className="cm-downloadCommand">{profile.downloadCommand}</small>}</div>)}
+                  {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text{profile.thinkingMode === "always" ? " · Think always-on" : profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}{profile.downloadCommand && <small className="cm-downloadCommand">{profile.downloadCommand}</small>}</div>)}
                 </div>
                 <div className="cm-modelGroup"><span>VISION AI MODELS</span>
                   {filteredProfiles.filter((profile) => profile.category === "vision").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Vision{profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}</div>)}
@@ -635,8 +636,8 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
               </>}
-              {selected.thinking && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}
-              {thinking && selected.thinking && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
+              {selected.thinking && selected.thinkingMode !== "always" && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}{selected.thinkingMode === "always" && <span className="cm-thinkAlways">✧ Think · Always on</span>}
+              {thinking && selected.thinking && selected.thinkingMode !== "always" && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
             </div>
             <div className="cm-alwaysTools">
               <button className={"cm-toolIcon " + (keyboardOpen ? "active" : "")} onClick={() => setKeyboardOpen((value) => !value)} title="Open floating keyboard" aria-label="Toggle floating keyboard">⌨</button>
