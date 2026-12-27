@@ -100,20 +100,7 @@ const profiles: ModelProfile[] = [
     downloadUrl: "https://ollama.com/library/moondream",
     downloadCommand: "ollama run moondream"
   },
-  {
-    id: "custom-model", name: "Custom model", modelId: "",
-    provider: "custom", providerName: "Custom OpenAI-compatible", category: "text", apiFormat: "openai-chat-completions",
-    endpoint: "", icon: "+", accent: "#a99aff",
-    description: "Connect a compatible endpoint and enter its model ID in Manage API Keys.",
-    freeRoute: "CUSTOM PROVIDER"
-  },
-  {
-    id: "custom-vision-model", name: "Custom vision model", modelId: "",
-    provider: "custom", providerName: "Custom OpenAI-compatible", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "", icon: "◈", accent: "#a99aff",
-    description: "Connect a compatible vision endpoint that accepts image_url content.",
-    vision: true, freeRoute: "CUSTOM PROVIDER"
-  },
+
 ];
 
 const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat; website: string }[] = [
