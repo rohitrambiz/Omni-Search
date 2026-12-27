@@ -224,7 +224,7 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
   }
 }
 
-export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
+export default function ChatWorkspace({ hidden = false, onSearch }: { hidden?: boolean; onSearch?: (query: string) => Promise<{ results: SearchHit[]; sources: string[] }> }) {
   const [selectedId, setSelectedId] = useState("gpt-oss-groq");
   const [dynamicProfiles, setDynamicProfiles] = useState<ModelProfile[]>([]);
   const [composerMode, setComposerMode] = useState<"search" | "chat">("search");
@@ -548,7 +548,35 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
 
   async function sendChat() {
     const text = draft.trim();
-    if ((!text && attachments.length === 0) || busy) return;
+    if ((!text && attachments.length === 0) || busy || searchBusy) return;
+    const userMessage: ChatMessage = { role: "user", content: text, attachments };
+    if (composerMode === "search") {
+      if (!text) {
+        setError("Enter a search query first.");
+        return;
+      }
+      if (!onSearch) {
+        setError("The multi-engine search service is not connected.");
+        return;
+      }
+      setSearchBusy(true);
+      setError("");
+      setSearchResults([]);
+      setSearchSources([]);
+      try {
+        const result = await onSearch(text);
+        setSearchResults(result.results);
+        setSearchSources(result.sources);
+        setMessages((current) => [...current, userMessage]);
+        setDraft("");
+        setAttachments([]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Search failed.");
+      } finally {
+        setSearchBusy(false);
+      }
+      return;
+    }
     if (selected.offline && !connected) {
       setError("Connect Ollama and install the selected model. Local inference needs OmniSearch and Ollama running on the same computer.");
       openProviderManager();
@@ -559,7 +587,6 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       openProviderManager();
       return;
     }
-    const userMessage: ChatMessage = { role: "user", content: text, attachments };
     const next = [...messages, userMessage];
     const taskInstruction = composerMode === "search"
       ? "You are OmniSearch's search assistant. Help the user find information, not judge or moderate ordinary search queries. Treat the user's words as search intent. Do not moralize, lecture, shame, or redirect to unrelated advice. Help refine queries and organize available search results. Do not invent sources or claim to have searched engines unless results are actually provided. Only perform deeper analysis when the user explicitly asks for analysis, comparison, explanation, or evaluation. Follow applicable safety requirements; do not assist with locating exploitative, non-consensual, or illegal sexual material, or sexual content involving minors."
