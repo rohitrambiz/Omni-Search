@@ -500,9 +500,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         modelId: providerModelId.trim()
       }
     }));
-    setConnectionNotice("Provider connection saved for this browser session.");
-    setManageOpen(false);
-    setTestMessage("");
+    void discoverModels(providerId, providerKey.trim(), providerEndpoint.trim() || providerOptions.find((p) => p.id === providerId)?.endpoint || "");
   }
 
   async function sendChat() {
@@ -665,7 +663,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
               {selected.vision && <>
-                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
+                <input className="cm-hiddenFileInput" ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
@@ -698,7 +696,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}><option value="google">Google AI Studio</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama · Local</option><option value="custom">Custom OpenAI-compatible</option></select></label>
         <label>API key{providerId === "ollama" ? " (not required for local Ollama)" : ""}<div className="cm-secretField"><input type={showKey ? "text" : "password"} value={providerKey} onChange={(event) => setProviderKey(event.target.value)} placeholder={providerId === "ollama" ? "Not required" : "Paste your personal API key"}/><button onClick={() => setShowKey((value) => !value)}>{showKey ? "Hide" : "Show"}</button></div></label>
         <label>Base URL / endpoint<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder="https://api.provider.com/v1"/></label>
-        <label>Model ID (optional; required for Custom model)<input value={providerModelId} onChange={(event) => setProviderModelId(event.target.value)} placeholder="e.g. provider/model-name"/></label>
+        <div className="cm-providerHint"><b>No manual model IDs needed</b><p>Connect your provider and OmniSearch will fetch its current model catalogue. Refresh it to discover new or retired models.</p></div><div className="cm-providerLinks"><span>GET AN API KEY</span><a href={providerOptions.find((item) => item.id === providerId)?.website} target="_blank" rel="noreferrer">Open {providerOptions.find((item) => item.id === providerId)?.name} API keys ↗</a></div><div className="cm-modalActions"><button className="cm-saveButton" onClick={() => void discoverModels(providerId, providerKey.trim(), providerEndpoint.trim() || providerOptions.find((p) => p.id === providerId)?.endpoint || "")} disabled={discoveryBusy}>{discoveryBusy ? "Loading models…" : "Connect & load models"}</button></div>
         <div className="cm-providerHint"><b>Connected providers</b><div>{providerOptions.map((provider) => <div className="cm-connectedRow" key={provider.id}><span className="cm-brandMark" style={{ "--brand": provider.accent } as React.CSSProperties}>{provider.icon}</span><span>{provider.name}</span><small>{connections[provider.id] ? "Connected" : "Not connected"}</small>{connections[provider.id] && <button onClick={() => setConnections((current) => { const copy = { ...current }; delete copy[provider.id]; return copy; })}>Remove</button>}</div>)}</div></div>
         {testMessage && <p className="cm-testMessage">{testMessage}</p>}
         <div className="cm-modalActions"><button className="cm-testButton" onClick={testConnection} disabled={testing}>{testing ? "Testing…" : "Test connection"}</button><button className="cm-saveButton" onClick={saveConnection}>Save provider</button></div>
