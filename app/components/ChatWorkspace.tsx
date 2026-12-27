@@ -115,13 +115,13 @@ const profiles: ModelProfile[] = [
   },
 ];
 
-const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat }[] = [
-  { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content" },
-  { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b", format: "openai-chat-completions" },
-  { id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff", format: "openai-chat-completions" },
-  { id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", icon: "O", accent: "#d1a0ff", format: "openai-chat-completions" },
-  { id: "ollama", name: "Ollama · Local", endpoint: "http://localhost:11434/v1", icon: "⬡", accent: "#61c9ae", format: "openai-chat-completions" },
-  { id: "custom", name: "Custom OpenAI-compatible", endpoint: "", icon: "+", accent: "#a99aff", format: "openai-chat-completions" },
+const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat; website: string }[] = [
+  { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content", website: "https://aistudio.google.com/apikey" },
+  { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b", format: "openai-chat-completions", website: "https://console.groq.com/keys" },
+  { id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff", format: "openai-chat-completions", website: "https://platform.deepseek.com/api_keys" },
+  { id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", icon: "O", accent: "#d1a0ff", format: "openai-chat-completions", website: "https://openrouter.ai/settings/keys" },
+  { id: "ollama", name: "Ollama · Local", endpoint: "http://localhost:11434/v1", icon: "⬡", accent: "#61c9ae", format: "openai-chat-completions", website: "https://ollama.com/download" },
+  { id: "custom", name: "Custom OpenAI-compatible", endpoint: "", icon: "+", accent: "#a99aff", format: "openai-chat-completions", website: "https://platform.openai.com/api-keys" },
 ];
 function readFile(file: File): Promise<Attachment> {
   return new Promise((resolve, reject) => {
