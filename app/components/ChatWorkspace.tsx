@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-type ProviderId = "groq" | "deepseek" | "google" | "openrouter" | "ollama" | "custom" | "openai" | "anthropic" | "cerebras" | "sambanova" | "together" | "fireworks" | "deepinfra" | "novita" | "siliconflow" | "alibaba" | "mistral" | "xai";
+type ProviderId = "groq" | "deepseek" | "google" | "openrouter" | "ollama" | "custom" | "openai" | "anthropic" | "cerebras" | "sambanova" | "together" | "fireworks" | "deepinfra" | "novita" | "siliconflow" | "alibaba" | "mistral" | "xai" | "nvidia" | "cloudflare";
 type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-generate-content";
 type ModelProfile = {
   id: string;
@@ -36,6 +36,20 @@ type ApiPart =
   | { type: "file_data"; file_data: { data: string; mime_type: string; name: string } };
 
 const profiles: ModelProfile[] = [
+  {
+    id: "nvidia-nim-catalog", name: "NVIDIA Build / NIM · Choose catalog model", modelId: "",
+    provider: "nvidia", providerName: "NVIDIA Build / NIM", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900",
+    description: "Free NVIDIA Developer API access for prototyping. Discover models or paste a model ID from NVIDIA Build.",
+    freeRoute: "FREE DEV API · LIMITS APPLY"
+  },
+  {
+    id: "cloudflare-workers-ai-catalog", name: "Workers AI · Choose catalog model", modelId: "",
+    provider: "cloudflare", providerName: "Cloudflare Workers AI", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "", icon: "CF", accent: "#f38020",
+    description: "Workers Free includes 10,000 Neurons/day. Add Account ID and API token, then discover models or enter an @cf model ID.",
+    freeRoute: "FREE ALLOCATION · 10K NEURONS/DAY"
+  },
   {
     id: "gpt-oss-groq", name: "GPT-OSS 120B", modelId: "openai/gpt-oss-120b",
     provider: "groq", providerName: "Groq", category: "text", apiFormat: "openai-chat-completions",
@@ -118,6 +132,8 @@ const profiles: ModelProfile[] = [
 
 const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat }[] = [
   { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content" },
+  { id: "nvidia", name: "NVIDIA Build / NIM", endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900", format: "openai-chat-completions" },
+  { id: "cloudflare", name: "Cloudflare Workers AI", endpoint: "", icon: "CF", accent: "#f38020", format: "openai-chat-completions" },
   { id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1", icon: "◎", accent: "#74aa9c", format: "openai-chat-completions" },
   { id: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com/v1", icon: "A", accent: "#d97757", format: "anthropic-messages" },
   { id: "cerebras", name: "Cerebras", endpoint: "https://api.cerebras.ai/v1", icon: "C", accent: "#f59e0b", format: "openai-chat-completions" },
@@ -136,6 +152,11 @@ const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: s
   { id: "ollama", name: "Ollama · Local", endpoint: "http://localhost:11434/v1", icon: "⬡", accent: "#61c9ae", format: "openai-chat-completions" },
   { id: "custom", name: "Custom OpenAI-compatible", endpoint: "", icon: "+", accent: "#a99aff", format: "openai-chat-completions" },
 ];
+
+// Free hosted tiers and local inference are intentionally shown before paid providers.
+const freeProviderIds = new Set<ProviderId>(["google", "groq", "openrouter", "ollama", "nvidia", "cloudflare"]);
+const orderedProviderOptions = [...providerOptions].sort((a, b) => Number(!freeProviderIds.has(a.id)) - Number(!freeProviderIds.has(b.id)));
+
 function readFile(file: File): Promise<Attachment> {
   return new Promise((resolve, reject) => {
     if (file.type.startsWith("text/") || /\.(txt|md|csv|json|xml)$/i.test(file.name)) {
@@ -444,15 +465,15 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         const modalities = Array.isArray(model.inputModalities) ? model.inputModalities.map((x:any)=>String(x).toLowerCase()) : [];
         const vision = modalities.some((x:string)=>x.includes("image")) || /vision|vl|multimodal/i.test(model.id+" "+model.name);
         const provider = providerOptions.find((x)=>x.id===providerId);
-        return {id:"discovered-"+providerId+"-"+model.id,name:model.name||model.id,modelId:model.id,provider:providerId,providerName:provider?.name||providerId,category:vision?"vision":"text",apiFormat:provider?.format||"openai-chat-completions",endpoint:providerEndpoint,icon:provider?.icon||"AI",accent:provider?.accent||"#8b8cff",description:"Discovered from the provider model catalogue. Verify image and reasoning capabilities in provider documentation.",vision};
+        return {id:"discovered-"+providerId+"-"+model.id,name:model.name||model.id,modelId:model.id,provider:providerId,providerName:provider?.name||providerId,category:vision?"vision":"text",apiFormat:provider?.format||"openai-chat-completions",endpoint:providerEndpoint,icon:provider?.icon||"AI",accent:provider?.accent||"#8b8cff",description: model.description || model.task || "Discovered from the provider model catalogue. Verify image and reasoning capabilities in provider documentation.",vision,freeRoute:providerId==="nvidia"?"FREE DEV API · NVIDIA LIMITS":providerId==="cloudflare"?"FREE ALLOCATION · 10K NEURONS/DAY":undefined};
       });
       setDynamicProfiles(current=>[...current.filter(x=>x.provider!==providerId),...mapped]);
-      setTestMessage("Discovered "+mapped.length+" models. Provider model IDs were fetched automatically.");
+      setTestMessage("Discovered "+mapped.length+" models. Provider model IDs were fetched automatically."+(data.notice?" "+data.notice:""));
     } catch(e) { setTestMessage(e instanceof Error?e.message:"Model discovery failed."); } finally { setTesting(false); }
   }
 
   async function testConnection() {
-    const profile = profiles.find((item) => item.provider === providerId);
+    const profile = [...profiles, ...dynamicProfiles].find((item) => item.provider === providerId);
     const modelId = providerId === selected.provider && selected.modelId ? selected.modelId : (providerModelId.trim() || profile?.modelId || "");
     if (!modelId) {
       setTestMessage("Enter a model ID before testing this connection.");
@@ -491,8 +512,12 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       setTestMessage("An API key is required for this provider.");
       return;
     }
-    if (providerId === "custom" && !providerEndpoint.trim()) {
+    if ((providerId === "custom" || providerId === "cloudflare") && !providerEndpoint.trim()) {
       setTestMessage("Enter the custom provider base URL.");
+      return;
+    }
+    if (providerId === "cloudflare" && !/\/accounts\/[^/]+\/ai\/v1\/?$/.test(providerEndpoint.trim())) {
+      setTestMessage("Cloudflare endpoint must include /accounts/YOUR_ACCOUNT_ID/ai/v1.");
       return;
     }
     if (providerId === "custom" && !providerModelId.trim()) {
@@ -702,10 +727,10 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       {cameraOpen && <div className="cm-overlay" onClick={stopCamera}><div className="cm-cameraModal" onClick={(event) => event.stopPropagation()}><div className="cm-modalHead"><div><span className="cm-eyebrow">VISION INPUT</span><h2>Live camera</h2></div><button onClick={stopCamera}>×</button></div><video ref={videoRef} autoPlay playsInline muted/><div className="cm-modalActions"><span>Capture a frame to attach it to your message.</span><button onClick={captureImage}>Capture image</button></div></div></div>}
 
       {manageOpen && <div className="cm-overlay" onClick={() => setManageOpen(false)}><section className="cm-providerModal" onClick={(event) => event.stopPropagation()}>
-        <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Connect the provider selected in the model menu. Ollama works when OmniSearch and Ollama run on the same computer.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
-        <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}>{providerOptions.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
+        <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Free-first provider list: Google AI Studio, Groq, OpenRouter free routes, NVIDIA Build / NIM developer endpoints, Cloudflare Workers AI free allocation and local Ollama appear first. Free hosted access requires provider credentials and has limits; Cloudflare includes 10,000 Neurons/day, and some models require a paid plan. NVIDIA developer endpoints are for prototyping/testing, not production. Paid providers remain optional. Ollama works when OmniSearch and Ollama run on the same computer.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
+        <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}>{orderedProviderOptions.map((provider) => <option key={provider.id} value={provider.id}>{provider.id === "nvidia" ? "FREE DEV TIER · " : provider.id === "cloudflare" ? "FREE DAILY ALLOCATION · " : freeProviderIds.has(provider.id) ? "FREE TIER / LOCAL · " : "PAID / OTHER · "}{provider.name}</option>)}</select></label>
         <label>API key{providerId === "ollama" ? " (not required for local Ollama)" : ""}<div className="cm-secretField"><input type={showKey ? "text" : "password"} value={providerKey} onChange={(event) => setProviderKey(event.target.value)} placeholder={providerId === "ollama" ? "Not required" : "Paste your personal API key"}/><button onClick={() => setShowKey((value) => !value)}>{showKey ? "Hide" : "Show"}</button></div></label>
-        <label>Base URL / endpoint<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder="https://api.provider.com/v1"/></label>
+        <label>{providerId === "cloudflare" ? "Workers AI endpoint (include your Cloudflare Account ID)" : "Base URL / endpoint"}<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder={providerId === "cloudflare" ? "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1" : "https://api.provider.com/v1"}/></label>
         <label>Model ID (optional; required for Custom model)<input value={providerModelId} onChange={(event) => setProviderModelId(event.target.value)} placeholder="e.g. provider/model-name"/></label>
         <div className="cm-providerHint"><b>Connected providers</b><div>{providerOptions.map((provider) => <div className="cm-connectedRow" key={provider.id}><span className="cm-brandMark" style={{ "--brand": provider.accent } as React.CSSProperties}>{provider.icon}</span><span>{provider.name}</span><small>{connections[provider.id] ? "Connected" : "Not connected"}</small>{connections[provider.id] && <button onClick={() => setConnections((current) => { const copy = { ...current }; delete copy[provider.id]; return copy; })}>Remove</button>}</div>)}</div></div>
         {testMessage && <p className="cm-testMessage">{testMessage}</p>}

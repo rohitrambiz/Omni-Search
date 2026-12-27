@@ -26,6 +26,8 @@ const endpoints: Record<string, string> = {
   alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
   mistral: "https://api.mistral.ai/v1",
   xai: "https://api.x.ai/v1",
+  nvidia: "https://integrate.api.nvidia.com/v1",
+  cloudflare: "",
   custom: "",
 };
 
@@ -138,7 +140,8 @@ export async function POST(req: NextRequest) {
     }
     if (provider === "anthropic" && format !== "anthropic-messages") return NextResponse.json({ error: "Anthropic requires the Messages API format." }, { status: 400 });
     if (provider === "google" && format !== "gemini-generate-content") return NextResponse.json({ error: "Google requires the Gemini Generate Content API format." }, { status: 400 });
-    if (["openai", "groq", "deepseek", "openrouter", "ollama"].includes(provider) && format !== "openai-chat-completions") {
+    if (provider === "cloudflare" && !/\/accounts\/[^/]+\/ai\/v1\/?$/.test(String(b.endpoint || ""))) return NextResponse.json({ error: "Cloudflare endpoint must include /accounts/YOUR_ACCOUNT_ID/ai/v1." }, { status: 400 });
+    if (["openai", "groq", "deepseek", "openrouter", "ollama", "nvidia", "cloudflare"].includes(provider) && format !== "openai-chat-completions") {
       return NextResponse.json({ error: "This provider is configured for OpenAI-compatible Chat Completions." }, { status: 400 });
     }
 

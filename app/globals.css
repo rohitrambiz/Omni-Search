@@ -196,3 +196,24 @@ body{background:#0b0e12;color:#e7edf2}.app{background:#0b0e12}.side{background:#
 .cm-searchResults article>a:hover{text-decoration:underline}
 .cm-searchResults article>p{margin:0;font-size:12px;line-height:1.55;color:var(--text-secondary,#b8bec9)}
 .cm-modelChoice.active{outline:1px solid var(--accent,#8b8cff)}
+
+
+/* High-contrast model picker: improve model-name legibility on dark surfaces. */
+.cm-modelMenu{background:#202d3e;border-color:#61748a;color:#f8fafc;box-shadow:0 22px 64px #000e}
+.cm-modelMenuHead>b{color:#f8fafc}
+.cm-modelMenuHead button,.cm-manageFull{background:#34465c;border-color:#71859b;color:#f0eaff}
+.cm-modelMenu>input{background:#111c2a;border-color:#71859b;color:#fff}
+.cm-modelMenu>input::placeholder{color:#b4c1d0}
+.cm-modelGroup>span{color:#c1cedc;font-weight:700}
+.cm-modelGroup>button{color:#f1f5f9;background:#26364a}
+.cm-modelGroup>button:hover,.cm-modelGroup>button.active{background:#3a506a;border-color:#91a8c0}
+.cm-modelGroup>button b,.cm-modelChoice>button b{color:#fff;font-size:11px;font-weight:750}
+.cm-modelGroup>button small,.cm-modelChoice>button small{color:#d5dfeb;font-size:9px}
+.cm-modelGroup>button em,.cm-modelChoice>button em{color:#ffe2a8;font-size:8px;font-weight:700}
+.cm-modelGroup>button strong,.cm-modelChoice>button strong{color:#a9f0c7}
+.cm-modelTrigger{background:#26364a;border-color:#71859b;color:#fff}
+.cm-modelTrigger b{color:#fff;font-size:11px}
+.cm-modelTrigger small{color:#d5dfeb}
+.cm-modelChoice{border-radius:9px;padding:3px;background:#26364a}
+.cm-modelChoice>button{color:#f8fafc}
+.cm-modelChoice>a{background:#34465c;border-color:#71859b;color:#f0eaff}
