@@ -56,8 +56,8 @@ export async function POST(req:NextRequest) {
       ? (Array.isArray(data.result)?data.result.filter((m:any)=>String(m.model_id||"").startsWith("@cf/")):[])
       : Array.isArray(data.data)?data.data:Array.isArray(data.models)?data.models:[];
     const models=rows.map((m:any)=>({
-      id:String(m.id||m.name||"").replace(/^models\//,""),
-      name:String(m.name||m.displayName||m.id||"").replace(/^models\//,""),
+      id:String(m.model_id||m.id||m.name||"").replace(/^models\//,""),
+      name:String(m.name||m.displayName||m.model_id||m.id||"").replace(/^models\//,""),
       ownedBy:String(m.owned_by||m.publisher||m.provider||m.author||""),
       inputModalities:m.input_modalities||m.inputModalities||m.capabilities?.input||[],
       outputModalities:m.output_modalities||m.outputModalities||[],
