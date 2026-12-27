@@ -423,6 +423,14 @@ export default function ChatWorkspace() {
       setTestMessage("An API key is required for this provider.");
       return;
     }
+    if (providerId === "custom" && !providerEndpoint.trim()) {
+      setTestMessage("Enter the custom provider base URL.");
+      return;
+    }
+    if (providerId === "custom" && !providerModelId.trim()) {
+      setTestMessage("Enter a model ID for the custom provider.");
+      return;
+    }
     setConnections((current) => ({
       ...current,
       [providerId]: {
