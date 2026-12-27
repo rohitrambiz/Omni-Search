@@ -191,6 +191,7 @@ export async function POST(req: NextRequest) {
       body = {
         model, messages, stream: true, temperature: 0.4,
         ...(b.thinking === true && provider === "groq" ? { reasoning_effort: String(b.thinkingLevel || "high") } : {}),
+        ...(provider === "ollama" ? { reasoning_effort: b.thinking === true ? String(b.thinkingLevel || "high") : "none" } : {}),
         ...(b.thinking === true && provider === "deepseek" ? { thinking: { type: "enabled" } } : {}),
       };
     }
