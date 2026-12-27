@@ -181,3 +181,5 @@ body{background:#0b0e12;color:#e7edf2}.app{background:#0b0e12}.side{background:#
 .cm-modelChoice>.cm-downloadCommand{grid-column:1/-1;padding:0 7px 5px 43px;color:#91a0b5;font:8px "DM Mono",monospace;overflow-wrap:anywhere}
 .cm-modelChoice .cm-brandMark{font-size:9px;letter-spacing:-.3px}
 .cm-documentPreview{display:grid;place-items:center;min-height:76px;border-radius:6px;background:linear-gradient(135deg,#26213e,#162637);color:#d4caff;font:700 15px "DM Mono";letter-spacing:1px}
+
+.cm-contextTools .cm-thinkAlways{display:inline-flex;align-items:center;min-height:30px;padding:6px 9px;border:1px solid #7466a9;border-radius:8px;background:#282341;color:#d4cbff;font-size:9px}
