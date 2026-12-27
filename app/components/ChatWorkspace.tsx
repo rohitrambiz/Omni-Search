@@ -127,6 +127,54 @@ function readFile(file: File): Promise<Attachment> {
   });
 }
 
+async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
+  const objectUrl = URL.createObjectURL(blob);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = objectUrl;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error("The browser could not read the recorded clip."));
+    });
+    const duration = Number.isFinite(video.duration) ? Math.min(video.duration, 15) : 1;
+    const count = Math.max(2, Math.min(6, Math.ceil(duration / 2.5)));
+    const times = Array.from({ length: count }, (_, index) => (duration * index) / count);
+    const frames: Attachment[] = [];
+    for (let index = 0; index < times.length; index++) {
+      const time = Math.min(times[index], Math.max(0, duration - 0.08));
+      await new Promise<void>((resolve, reject) => {
+        const finish = () => { video.removeEventListener("seeked", finish); resolve(); };
+        video.addEventListener("seeked", finish, { once: true });
+        video.onerror = () => reject(new Error("Could not extract a frame from the recording."));
+        video.currentTime = time;
+        if (Math.abs(video.currentTime - time) < 0.01 && video.readyState >= 2) finish();
+      });
+      const scale = Math.min(1, 1280 / Math.max(video.videoWidth || 1280, video.videoHeight || 720));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round((video.videoWidth || 1280) * scale));
+      canvas.height = Math.max(1, Math.round((video.videoHeight || 720) * scale));
+      const context = canvas.getContext("2d");
+      if (!context) continue;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      frames.push({
+        id: String(Date.now()) + "-" + index,
+        name: "recording-frame-" + String(index + 1).padStart(2, "0") + ".jpg",
+        type: "image/jpeg", dataUrl, size: Math.round(dataUrl.length * 0.75)
+      });
+    }
+    if (!frames.length) throw new Error("No frames could be extracted from the recording.");
+    return frames;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+    video.removeAttribute("src");
+    video.load();
+  }
+}
+
 export default function ChatWorkspace() {
   const [selectedId, setSelectedId] = useState("gpt-oss-groq");
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
@@ -159,6 +207,7 @@ export default function ChatWorkspace() {
   const recordingChunksRef = useRef<Blob[]>([]);
   const recognitionRef = useRef<any>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const recordingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selected = profiles.find((profile) => profile.id === selectedId) || profiles[0];
   const connected = connections[selected.provider];
@@ -192,33 +241,47 @@ export default function ChatWorkspace() {
   }
 
   async function addFiles(fileList: FileList | File[]) {
-    const files = Array.from(fileList);
-    const allowed = files.filter((file) => {
-      const image = file.type.startsWith("image/") && file.size <= 12 * 1024 * 1024;
-      const video = !!selected.videoInput && file.type.startsWith("video/") && file.size <= 20 * 1024 * 1024;
-      const pdf = selected.apiFormat === "gemini-generate-content" && file.type === "application/pdf" && file.size <= 15 * 1024 * 1024;
-      const text = (file.type.startsWith("text/") || /\.(txt|md|csv|json|xml)$/i.test(file.name)) && file.size <= 512 * 1024;
-      return image || video || pdf || text;
-    });
-    const rejected = files.length - allowed.length;
-    if (rejected) setError("Some files were skipped. Supported: images (12 MB), text/CSV/JSON (512 KB), and for Gemini models PDFs (15 MB) and video (20 MB).");
-    try {
-      const next = await Promise.all(allowed.map(readFile));
-      setAttachments((current) => [...current, ...next]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Attachment failed.");
+    const files = Array.from(fileLi  async function toggleRecording() {
+    if (recording) {
+      if (recordingTimerRef.current) clearTimeout(recordingTimerRef.current);
+      recorderRef.current?.stop();
+      setRecording(false);
+      return;
     }
-  }
-
-  async function captureImage() {
-    if (!videoRef.current) return;
-    const video = videoRef.current;
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Video recording is not supported in this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      const recorder = new MediaRecorder(stream);
+      recordingChunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        if (recordingTimerRef.current) clearTimeout(recordingTimerRef.current);
+        setRecording(false);
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "video/webm" });
+        try {
+          const frames = await extractVideoFrames(blob);
+          setAttachments((current) => [...current, ...frames]);
+          setError("");
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "Could not process the recording.");
+        } finally {
+          stream.getTracks().forEach((track) => track.stop());
+        }
+      };
+      recorder.start(500);
+      recorderRef.current = recorder;
+      setRecording(true);
+      setError("");
+      recordingTimerRef.current = setTimeout(() => {
+        if (recorder.state === "recording") recorder.stop();
+      }, 15000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start recording. Check camera and microphone permissions.");
+    }
+  }idth, canvas.height);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
     if (blob) {
       const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
@@ -485,10 +548,10 @@ export default function ChatWorkspace() {
                 <div className="cm-modelMenuHead"><b>Select a model</b><button onClick={() => { setSelectorOpen(false); setManageOpen(true); }}>Manage API keys ↗</button></div>
                 <input value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} placeholder="Search models and providers…" autoFocus/>
                 <div className="cm-modelGroup"><span>GENERAL AI MODELS</span>
-                  {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <button key={profile.id} className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text</small></span>{selectedId === profile.id && <strong>✓</strong>}</button>)}
+                  {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text{profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}</div>)}
                 </div>
                 <div className="cm-modelGroup"><span>VISION AI MODELS</span>
-                  {filteredProfiles.filter((profile) => profile.category === "vision").map((profile) => <button key={profile.id} className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Vision{profile.thinking ? " · Think" : ""}{profile.offline ? " · Offline" : ""}</small></span>{profile.offline && <em>DOWNLOAD</em>}{selectedId === profile.id && <strong>✓</strong>}</button>)}
+                  {filteredProfiles.filter((profile) => profile.category === "vision").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Vision{profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}</div>)}
                 </div>
                 <button className="cm-manageFull" onClick={() => { setSelectorOpen(false); setManageOpen(true); }}>＋ Manage API keys & connections</button>
               </div>}
@@ -503,7 +566,7 @@ export default function ChatWorkspace() {
                 <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
-                {selected.videoInput && <button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record a video"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
+                {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
               </>}
               {selected.thinking && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}
               {thinking && selected.thinking && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
