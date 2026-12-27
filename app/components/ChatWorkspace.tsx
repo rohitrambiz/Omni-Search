@@ -127,7 +127,7 @@ function readFile(file: File): Promise<Attachment> {
   });
 }
 
-async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
+async async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
   const objectUrl = URL.createObjectURL(blob);
   const video = document.createElement("video");
   video.muted = true;
@@ -211,7 +211,7 @@ export default function ChatWorkspace() {
 
   const selected = profiles.find((profile) => profile.id === selectedId) || profiles[0];
   const connected = connections[selected.provider];
-  const activeModelId = connected?.modelId || selected.modelId;
+  const activeModelId = selected.modelId || connected?.modelId || "";
   const activeEndpoint = connected?.endpoint || selected.endpoint;
   const activeKey = connected?.apiKey || "";
   const providerMeta = providerOptions.find((provider) => provider.id === selected.provider) || providerOptions[0];
