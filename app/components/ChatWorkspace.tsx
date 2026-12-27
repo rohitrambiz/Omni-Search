@@ -37,6 +37,20 @@ type ApiPart =
 
 const profiles: ModelProfile[] = [
   {
+    id: "nvidia-nim-catalog", name: "NVIDIA NIM · Choose catalog model", modelId: "",
+    provider: "nvidia", providerName: "NVIDIA NIM", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900",
+    description: "Free NVIDIA Developer API access for prototyping. Discover models or paste a model ID from NVIDIA Build.",
+    freeRoute: "FREE DEV API · LIMITS APPLY"
+  },
+  {
+    id: "cloudflare-workers-ai-catalog", name: "Workers AI · Choose catalog model", modelId: "",
+    provider: "cloudflare", providerName: "Cloudflare Workers AI", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "", icon: "CF", accent: "#f38020",
+    description: "Workers Free includes 10,000 Neurons/day. Add Account ID and API token, then discover models or enter an @cf model ID.",
+    freeRoute: "FREE ALLOCATION · 10K NEURONS/DAY"
+  },
+  {
     id: "gpt-oss-groq", name: "GPT-OSS 120B", modelId: "openai/gpt-oss-120b",
     provider: "groq", providerName: "Groq", category: "text", apiFormat: "openai-chat-completions",
     endpoint: "https://api.groq.com/openai/v1", icon: "◎", accent: "#f59e0b",
