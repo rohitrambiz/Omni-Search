@@ -72,22 +72,22 @@ const profiles: ModelProfile[] = [
     downloadUrl: "https://huggingface.co/google/gemma-4-31b-it"
   },
   {
-    id: "qwen3-vl-2b", name: "Qwen3-VL 2B", modelId: "qwen3-vl:2b",
+    id: "qwen3-vl-2b", name: "Qwen3-VL 2B Thinking", modelId: "qwen3-vl:2b-thinking-q4_K_M",
     provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
     endpoint: "http://localhost:11434/v1", icon: "Q2", accent: "#e879f9",
     description: "Small local vision-language model. Download before use.",
     vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
     downloadUrl: "https://ollama.com/library/qwen3-vl",
-    downloadCommand: "ollama run qwen3-vl:2b"
+    downloadCommand: "ollama run qwen3-vl:2b-thinking-q4_K_M"
   },
   {
-    id: "qwen3-vl-4b", name: "Qwen3-VL 4B", modelId: "qwen3-vl:4b",
+    id: "qwen3-vl-4b", name: "Qwen3-VL 4B Thinking", modelId: "qwen3-vl:4b-thinking-q4_K_M",
     provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
     endpoint: "http://localhost:11434/v1", icon: "Q4", accent: "#e879f9",
-    description: "3.3 GB Ollama model; a useful small local vision option.",
+    description: "3.3 GB Q4_K_M download; may need CPU offload on a 4 GB GPU.",
     vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
     downloadUrl: "https://ollama.com/library/qwen3-vl",
-    downloadCommand: "ollama run qwen3-vl:4b"
+    downloadCommand: "ollama run qwen3-vl:4b-thinking-q4_K_M"
   },
   {
     id: "moondream-local", name: "Moondream 1.8B", modelId: "moondream:latest",
