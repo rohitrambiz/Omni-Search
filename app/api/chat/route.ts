@@ -192,7 +192,8 @@ export async function POST(req: NextRequest) {
         model, messages, stream: true, temperature: 0.4,
         ...(typeof b.thinking === "boolean" && provider === "groq" ? { reasoning_effort: b.thinking ? String(b.thinkingLevel || "high") : "none" } : {}),
         ...(typeof b.thinking === "boolean" && provider === "ollama" ? { reasoning_effort: b.thinking ? String(b.thinkingLevel || "high") : "none" } : {}),
-        ...(typeof b.thinking === "boolean" && provider === "openrouter" ? { reasoning: b.thinking ? { enabled: true, effort: String(b.thinkingLevel || "high") } : { enabled: false } } : {}),\n        ...(b.thinking === true && provider === "deepseek" ? { thinking: { type: "enabled" } } : {}),
+        ...(typeof b.thinking === "boolean" && provider === "openrouter" ? { reasoning: b.thinking ? { enabled: true, effort: String(b.thinkingLevel || "high") } : { enabled: false } } : {}),
+        ...(b.thinking === true && provider === "deepseek" ? { thinking: { type: "enabled" } } : {}),
       };
     }
 
