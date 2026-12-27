@@ -26,7 +26,7 @@ type ModelProfile = {
 };
 type Connection = { apiKey: string; endpoint: string; modelId: string };
 type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
-type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };
 type ApiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail: "auto" } }
@@ -502,19 +502,36 @@ export default function ChatWorkspace() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let answer = "";
-      setMessages([...next, { role: "assistant", content: "" }]);
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        for (const line of decoder.decode(value, { stream: true }).split("\n")) {
+      let eventBuffer = "";
+      const assistantMessage = () => ({
+        role: "assistant" as const,
+        content: answer,
+        modelName: selected.name,
+        modelIcon: selected.icon,
+        modelAccent: selected.accent
+      });
+      setMessages([...next, assistantMessage()]);
+      const processFrame = (frame: string) => {
+        for (const line of frame.split(/\r?\n/)) {
           if (!line.startsWith("data:")) continue;
           const raw = line.slice(5).trim();
           if (!raw || raw === "[DONE]") continue;
           try {
             const parsed = JSON.parse(raw);
             answer += parsed.choices?.[0]?.delta?.content || "";
-            setMessages([...next, { role: "assistant", content: answer }]);
-          } catch { /* Ignore non-JSON stream frames. */ }
+            setMessages([...next, assistantMessage()]);
+          } catch { /* Ignore malformed or non-JSON provider frames. */ }
+        }
+      };
+      while (true) {
+        const { value, done } = await reader.read();
+        eventBuffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+        const frames = eventBuffer.split(/\r?\n\r?\n/);
+        eventBuffer = frames.pop() || "";
+        frames.forEach(processFrame);
+        if (done) {
+          if (eventBuffer.trim()) processFrame(eventBuffer);
+          break;
         }
       }
     } catch (e) {
@@ -543,7 +560,7 @@ export default function ChatWorkspace() {
             <p>Choose a model, ask a question, or attach an image for visual analysis.</p>
             <div className="cm-starters">
               <button onClick={() => setDraft("Explain a complex topic in simple terms.")}>Explain a topic <span>↗</span></button>
-              <button onClick={() => { chooseProfile(profiles.find((p) => p.id === "gemini-25-flash")!); setDraft("Analyse this image: "); }}>Analyse an image <span>↗</span></button>
+              <button onClick={() => { chooseProfile(profiles.find((p) => p.id === "gemini-38-flash")!); setDraft("Analyse this image: "); }}>Analyse an image <span>↗</span></button>
               <button onClick={() => setDraft("Help me research this question and compare the evidence.")}>Research a question <span>↗</span></button>
             </div>
           </div>
@@ -551,8 +568,8 @@ export default function ChatWorkspace() {
           <div className="cm-messageList">
             {messages.map((message, index) => (
               <article className={"cm-message " + message.role} key={index}>
-                <div className="cm-messageAvatar">{message.role === "user" ? "Y" : selected.icon}</div>
-                <div className="cm-messageBody"><div className="cm-messageMeta"><b>{message.role === "user" ? "You" : selected.name}</b><span>{message.role === "user" ? "YOUR MESSAGE" : "MODEL RESPONSE"}</span></div>
+                <div className="cm-messageAvatar" style={message.role === "assistant" && message.modelAccent ? { borderColor: message.modelAccent, color: message.modelAccent } : undefined}>{message.role === "user" ? "Y" : (message.modelIcon || selected.icon)}</div>
+                <div className="cm-messageBody"><div className="cm-messageMeta"><b>{message.role === "user" ? "You" : (message.modelName || selected.name)}</b><span>{message.role === "user" ? "YOUR MESSAGE" : "MODEL RESPONSE"}</span></div>
                   {message.content && <p>{message.content}</p>}
                   {!!message.attachments?.length && <div className="cm-attachmentPreview">{message.attachments.map((attachment) => attachment.type.startsWith("image/") ? <figure key={attachment.id}><img src={attachment.dataUrl} alt={attachment.name}/><figcaption>{attachment.name}</figcaption></figure> : attachment.type.startsWith("video/") ? <figure key={attachment.id}><video src={attachment.dataUrl} controls/><figcaption>{attachment.name}</figcaption></figure> : <figure key={attachment.id}><div className="cm-documentPreview">{attachment.type === "application/pdf" ? "PDF" : "TXT"}</div><figcaption>{attachment.name}</figcaption></figure>)}</div>}
                 </div>
