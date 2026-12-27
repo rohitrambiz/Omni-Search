@@ -58,10 +58,10 @@ const profiles: ModelProfile[] = [
     vision: true, offline: true
   },
   {
-    id: "qwen3-vl-thinking", name: "Qwen3-VL Thinking 4B", modelId: "qwen3-vl:4b-thinking",
+    id: "qwen3-vl-thinking", name: "Qwen3-VL 4B", modelId: "qwen3-vl:4b",
     provider: "ollama", providerName: "Ollama (local)", category: "vision", apiFormat: "openai-chat-completions",
     endpoint: "http://localhost:11434/v1", icon: "Q", accent: "#e879f9",
-    description: "Thinking checkpoint; adjust the model ID to match your installed Ollama tag.",
+    description: "Local vision-language model with model-dependent reasoning controls; verify the installed tag in Ollama.",
     vision: true, thinking: true, offline: true
   },
   {
