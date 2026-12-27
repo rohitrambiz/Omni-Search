@@ -1,0 +1,503 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+
+type ProviderId = "groq" | "deepseek" | "google" | "openrouter" | "ollama" | "custom";
+type ApiFormat = "openai-chat-completions" | "gemini-generate-content";
+type ModelProfile = {
+  id: string;
+  name: string;
+  modelId: string;
+  provider: ProviderId;
+  providerName: string;
+  category: "text" | "vision";
+  apiFormat: ApiFormat;
+  endpoint: string;
+  icon: string;
+  accent: string;
+  description: string;
+  vision?: boolean;
+  thinking?: boolean;
+  videoInput?: boolean;
+  offline?: boolean;
+  freeRoute?: string;
+};
+type Connection = { apiKey: string; endpoint: string; modelId: string };
+type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[] };
+type ApiPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string; detail: "auto" } }
+  | { type: "video_url"; video_url: { url: string } };
+
+const profiles: ModelProfile[] = [
+  {
+    id: "llama-groq", name: "Llama 3.3 70B", modelId: "llama-3.3-70b-versatile",
+    provider: "groq", providerName: "Groq", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b",
+    description: "Fast general-purpose chat model."
+  },
+  {
+    id: "deepseek-chat", name: "DeepSeek Chat", modelId: "deepseek-chat",
+    provider: "deepseek", providerName: "DeepSeek", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff",
+    description: "General-purpose conversation and coding."
+  },
+  {
+    id: "gemini-25-flash", name: "Gemini 2.5 Flash", modelId: "gemini-2.5-flash",
+    provider: "google", providerName: "Google AI Studio", category: "vision", apiFormat: "gemini-generate-content",
+    endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff",
+    description: "Image and video understanding with configurable thinking.",
+    vision: true, thinking: true, videoInput: true
+  },
+  {
+    id: "qwen25-vl-3b", name: "Qwen2.5-VL 3B", modelId: "qwen2.5vl:3b",
+    provider: "ollama", providerName: "Ollama (local)", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "http://localhost:11434/v1", icon: "Q", accent: "#e879f9",
+    description: "Compact vision-language model for local inference.",
+    vision: true, offline: true
+  },
+  {
+    id: "qwen3-vl-thinking", name: "Qwen3-VL Thinking 4B", modelId: "qwen3-vl:4b-thinking",
+    provider: "ollama", providerName: "Ollama (local)", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "http://localhost:11434/v1", icon: "Q", accent: "#e879f9",
+    description: "Thinking checkpoint; adjust the model ID to match your installed Ollama tag.",
+    vision: true, thinking: true, offline: true
+  },
+  {
+    id: "moondream-local", name: "Moondream", modelId: "moondream:latest",
+    provider: "ollama", providerName: "Ollama (local)", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "http://localhost:11434/v1", icon: "M", accent: "#61c9ae",
+    description: "Lightweight local image understanding.",
+    vision: true, offline: true
+  },
+];
+
+const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat }[] = [
+  { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content" },
+  { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b", format: "openai-chat-completions" },
+  { id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff", format: "openai-chat-completions" },
+  { id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", icon: "O", accent: "#d1a0ff", format: "openai-chat-completions" },
+  { id: "ollama", name: "Ollama · Local", endpoint: "http://localhost:11434/v1", icon: "⬡", accent: "#61c9ae", format: "openai-chat-completions" },
+  { id: "custom", name: "Custom OpenAI-compatible", endpoint: "", icon: "+", accent: "#a99aff", format: "openai-chat-completions" },
+];
+
+function readFile(file: File): Promise<Attachment> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({
+      id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+      name: file.name, type: file.type, dataUrl: String(reader.result || ""), size: file.size
+    });
+    reader.onerror = () => reject(new Error("Could not read the selected file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function ChatWorkspace() {
+  const [selectedId, setSelectedId] = useState("llama-groq");
+  const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [selectorOpen, setSelectorOpen] = useState(false);
+  const [selectorQuery, setSelectorQuery] = useState("");
+  const [manageOpen, setManageOpen] = useState(false);
+  const [providerId, setProviderId] = useState<ProviderId>("google");
+  const [providerKey, setProviderKey] = useState("");
+  const [providerEndpoint, setProviderEndpoint] = useState(providerOptions[0].endpoint);
+  const [providerModelId, setProviderModelId] = useState("");
+  const [showKey, setShowKey] = useState(false);
+  const [connectionNotice, setConnectionNotice] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [thinkingLevel, setThinkingLevel] = useState("high");
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testMessage, setTestMessage] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const recognitionRef = useRef<any>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const selected = profiles.find((profile) => profile.id === selectedId) || profiles[0];
+  const connected = connections[selected.provider];
+  const activeModelId = connected?.modelId || selected.modelId;
+  const activeEndpoint = connected?.endpoint || selected.endpoint;
+  const activeKey = connected?.apiKey || "";
+  const providerMeta = providerOptions.find((provider) => provider.id === selected.provider) || providerOptions[0];
+  const filteredProfiles = useMemo(() => profiles.filter((profile) => {
+    const query = selectorQuery.trim().toLowerCase();
+    return !query || [profile.name, profile.providerName, profile.modelId, profile.description].some((value) => value.toLowerCase().includes(query));
+  }), [selectorQuery]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, busy]);
+
+  useEffect(() => {
+    if (cameraOpen && cameraStream && videoRef.current) videoRef.current.srcObject = cameraStream;
+  }, [cameraOpen, cameraStream]);
+
+  useEffect(() => () => {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    if (recognitionRef.current) recognitionRef.current.stop?.();
+  }, [cameraStream]);
+
+  function chooseProfile(profile: ModelProfile) {
+    setSelectedId(profile.id);
+    setThinking(false);
+    setSelectorOpen(false);
+    setSelectorQuery("");
+  }
+
+  async function addFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList);
+    const allowed = files.filter((file) => file.type.startsWith("image/") || (selected.videoInput && file.type.startsWith("video/")));
+    const rejected = files.length - allowed.length;
+    if (rejected) setError(selected.videoInput ? "Only image and supported video files can be attached." : "This model accepts image attachments only. Select a video-capable model for video files.");
+    try {
+      const next = await Promise.all(allowed.map(readFile));
+      setAttachments((current) => [...current, ...next]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Attachment failed.");
+    }
+  }
+
+  async function captureImage() {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (blob) {
+      const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
+      setAttachments((current) => [...current, { id: String(Date.now()), name: file.name, type: file.type, dataUrl: canvas.toDataURL("image/jpeg", 0.9), size: file.size }]);
+      stopCamera();
+    }
+  }
+
+  async function openCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      setCameraStream(stream);
+      setCameraOpen(true);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Camera access was not available. Check browser permissions.");
+    }
+  }
+
+  function stopCamera() {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    setCameraStream(null);
+    setCameraOpen(false);
+  }
+
+  async function toggleRecording() {
+    if (recording) {
+      recorderRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Video recording is not supported in this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      const recorder = new MediaRecorder(stream);
+      recordingChunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "video/webm" });
+        const file = new File([blob], "omnisearch-recording.webm", { type: blob.type });
+        try { setAttachments((current) => [...current, await readFile(file)]); }
+        catch (e) { setError(e instanceof Error ? e.message : "Recording could not be attached."); }
+        stream.getTracks().forEach((track) => track.stop());
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setRecording(true);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start recording. Check camera and microphone permissions.");
+    }
+  }
+
+  function toggleVoice() {
+    if (voiceActive) {
+      recognitionRef.current?.stop?.();
+      setVoiceActive(false);
+      return;
+    }
+    const browser = window as any;
+    const SpeechRecognition = browser.SpeechRecognition || browser.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setError("Voice typing is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = true;
+    recognition.onresult = (event: any) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+      setDraft((current) => (current ? current + " " : "") + transcript.trim());
+    };
+    recognition.onerror = () => setVoiceActive(false);
+    recognition.onend = () => setVoiceActive(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setVoiceActive(true);
+  }
+
+  function pressKey(key: string) {
+    if (key === "⌫") setDraft((current) => current.slice(0, -1));
+    else if (key === "space") setDraft((current) => current + " ");
+    else if (key === "enter") setDraft((current) => current + "\n");
+    else if (key === "clear") setDraft("");
+    else setDraft((current) => current + key);
+  }
+
+  async function testConnection() {
+    const profile = profiles.find((item) => item.provider === providerId);
+    const modelId = providerModelId.trim() || profile?.modelId || (providerId === "custom" ? "" : "");
+    if (!modelId) {
+      setTestMessage("Enter a model ID before testing this connection.");
+      return;
+    }
+    if (providerId !== "ollama" && !providerKey.trim()) {
+      setTestMessage("Enter the provider API key first.");
+      return;
+    }
+    setTesting(true);
+    setTestMessage("");
+    try {
+      const p = providerOptions.find((item) => item.id === providerId)!;
+      const response = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: providerId === "custom" ? "custom" : providerId,
+          model: modelId, apiKey: providerKey, endpoint: providerEndpoint || p.endpoint,
+          apiFormat: p.format, messages: [{ role: "user", content: "Reply with the word connected." }]
+        })
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "Connection test failed.");
+      }
+      setTestMessage("Connection accepted by the provider.");
+    } catch (e) {
+      setTestMessage(e instanceof Error ? e.message : "Connection test failed.");
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  function saveConnection() {
+    if (providerId !== "ollama" && !providerKey.trim()) {
+      setTestMessage("An API key is required for this provider.");
+      return;
+    }
+    setConnections((current) => ({
+      ...current,
+      [providerId]: {
+        apiKey: providerKey.trim(),
+        endpoint: providerEndpoint.trim() || providerOptions.find((p) => p.id === providerId)?.endpoint || "",
+        modelId: providerModelId.trim()
+      }
+    }));
+    setConnectionNotice("Provider connection saved for this browser session.");
+    setManageOpen(false);
+    setTestMessage("");
+  }
+
+  async function sendChat() {
+    const text = draft.trim();
+    if ((!text && attachments.length === 0) || busy) return;
+    if (selected.offline && !connected) {
+      setError("Connect Ollama and make sure the selected model is installed locally. Local models require a locally hosted OmniSearch instance.");
+      return;
+    }
+    if (selected.provider !== "ollama" && !activeKey) {
+      setError("Connect " + selected.providerName + " first using Manage API keys.");
+      setManageOpen(true);
+      return;
+    }
+    const userMessage: ChatMessage = { role: "user", content: text, attachments };
+    const next = [...messages, userMessage];
+    setMessages(next);
+    setDraft("");
+    setAttachments([]);
+    setBusy(true);
+    setError("");
+    const apiMessages = next.map((message): { role: string; content: string | ApiPart[] } => {
+      const parts: ApiPart[] = [];
+      if (message.content) parts.push({ type: "text", text: message.content });
+      for (const attachment of message.attachments || []) {
+        if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
+        else if (attachment.type.startsWith("video/")) parts.push({ type: "video_url", video_url: { url: attachment.dataUrl } });
+      }
+      return { role: message.role, content: parts.length ? parts : message.content };
+    });
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: selected.provider, model: activeModelId, apiKey: activeKey,
+          endpoint: activeEndpoint, apiFormat: selected.apiFormat,
+          thinking: thinking && selected.thinking,
+          thinkingLevel, messages: apiMessages
+        })
+      });
+      if (!response.ok || !response.body) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "Chat request failed.");
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let answer = "";
+      setMessages([...next, { role: "assistant", content: "" }]);
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        for (const line of decoder.decode(value, { stream: true }).split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          const raw = line.slice(5).trim();
+          if (!raw || raw === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(raw);
+            answer += parsed.choices?.[0]?.delta?.content || "";
+            setMessages([...next, { role: "assistant", content: answer }]);
+          } catch { /* Ignore non-JSON stream frames. */ }
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Chat failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderProviderIcon(profile: Pick<ModelProfile, "icon" | "accent">) {
+    return <span className="cm-brandMark" style={{ "--brand": profile.accent } as React.CSSProperties}>{profile.icon}</span>;
+  }
+
+  return (
+    <section className="cm-shell" aria-label="OmniSearch AI chat">
+      <div className="cm-chatHeader">
+        <div><span className="cm-eyebrow">MULTI-MODEL WORKSPACE</span><h1>Chat <em>with intelligence.</em></h1><p>One conversation space for general AI, vision and local models.</p></div>
+        <button className="cm-newChat" onClick={() => { setMessages([]); setDraft(""); setAttachments([]); setError(""); }}>＋ New chat</button>
+      </div>
+
+      <div className="cm-conversation">
+        {messages.length === 0 ? (
+          <div className="cm-welcome">
+            <div className="cm-welcomeGlyph">✦</div>
+            <h2>What would you like to explore?</h2>
+            <p>Choose a model, ask a question, or attach an image for visual analysis.</p>
+            <div className="cm-starters">
+              <button onClick={() => setDraft("Explain a complex topic in simple terms.")}>Explain a topic <span>↗</span></button>
+              <button onClick={() => { chooseProfile(profiles.find((p) => p.id === "gemini-25-flash")!); setDraft("Analyse this image: "); }}>Analyse an image <span>↗</span></button>
+              <button onClick={() => setDraft("Help me research this question and compare the evidence.")}>Research a question <span>↗</span></button>
+            </div>
+          </div>
+        ) : (
+          <div className="cm-messageList">
+            {messages.map((message, index) => (
+              <article className={"cm-message " + message.role} key={index}>
+                <div className="cm-messageAvatar">{message.role === "user" ? "Y" : selected.icon}</div>
+                <div className="cm-messageBody"><div className="cm-messageMeta"><b>{message.role === "user" ? "You" : selected.name}</b><span>{message.role === "user" ? "YOUR MESSAGE" : "MODEL RESPONSE"}</span></div>
+                  {message.content && <p>{message.content}</p>}
+                  {!!message.attachments?.length && <div className="cm-attachmentPreview">{message.attachments.map((attachment) => attachment.type.startsWith("image/") ? <figure key={attachment.id}><img src={attachment.dataUrl} alt={attachment.name}/><figcaption>{attachment.name}</figcaption></figure> : <figure key={attachment.id}><video src={attachment.dataUrl} controls/><figcaption>{attachment.name}</figcaption></figure>)}</div>}
+                </div>
+              </article>
+            ))}
+            {busy && <div className="cm-thinking"><span/><span/><span/> {thinking ? "Thinking through your request…" : "Generating response…"}</div>}
+            <div ref={bottomRef}/>
+          </div>
+        )}
+      </div>
+
+      <div className="cm-composerDock">
+        <div className="cm-composer">
+          {!!attachments.length && <div className="cm-pendingAttachments">{attachments.map((attachment) => <div key={attachment.id} className="cm-pendingFile"><span>{attachment.type.startsWith("video/") ? "▣" : "▧"}</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024).toFixed(0)} KB</small></div><button aria-label="Remove attachment" onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>×</button></div>)}</div>}
+          <div className="cm-composerTop">
+            <div className="cm-selectorWrap">
+              <button className={"cm-modelTrigger " + (selectorOpen ? "open" : "")} onClick={() => { setSelectorOpen((open) => !open); setManageOpen(false); }} aria-expanded={selectorOpen}>
+                {renderProviderIcon(selected)}<span><b>{selected.name}</b><small>{selected.providerName}</small></span><i>⌄</i>
+              </button>
+              {selectorOpen && <div className="cm-modelMenu">
+                <div className="cm-modelMenuHead"><b>Select a model</b><button onClick={() => { setSelectorOpen(false); setManageOpen(true); }}>Manage API keys ↗</button></div>
+                <input value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} placeholder="Search models and providers…" autoFocus/>
+                <div className="cm-modelGroup"><span>GENERAL AI MODELS</span>
+                  {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <button key={profile.id} className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text</small></span>{selectedId === profile.id && <strong>✓</strong>}</button>)}
+                </div>
+                <div className="cm-modelGroup"><span>VISION AI MODELS</span>
+                  {filteredProfiles.filter((profile) => profile.category === "vision").map((profile) => <button key={profile.id} className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Vision{profile.thinking ? " · Think" : ""}{profile.offline ? " · Offline" : ""}</small></span>{profile.offline && <em>DOWNLOAD</em>}{selectedId === profile.id && <strong>✓</strong>}</button>)}
+                </div>
+                <button className="cm-manageFull" onClick={() => { setSelectorOpen(false); setManageOpen(true); }}>＋ Manage API keys & connections</button>
+              </div>}
+            </div>
+            <div className="cm-composerHint">{selected.offline ? "LOCAL MODEL" : selected.vision ? "VISION ENABLED" : "GENERAL AI"}</div>
+          </div>
+
+          <textarea className="cm-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); } }} placeholder={selected.vision ? "Ask about an image, document or video…" : "Message your selected model…"} rows={2}/>
+          <div className="cm-composerBottom">
+            <div className="cm-contextTools">
+              {selected.vision && <>
+                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*" : "image/*"} multiple hidden onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
+                <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
+                <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
+                {selected.videoInput && <button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record a video"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
+              </>}
+              {selected.thinking && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}
+              {thinking && selected.thinking && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
+            </div>
+            <div className="cm-alwaysTools">
+              <button className={"cm-toolIcon " + (keyboardOpen ? "active" : "")} onClick={() => setKeyboardOpen((value) => !value)} title="Open floating keyboard" aria-label="Toggle floating keyboard">⌨</button>
+              <button className={"cm-toolIcon " + (voiceActive ? "active recording" : "")} onClick={toggleVoice} title="Voice typing" aria-label="Toggle microphone">🎙</button>
+              <button className="cm-send" onClick={sendChat} disabled={busy || (!draft.trim() && attachments.length === 0)}>{busy ? "…" : "Send ↗"}</button>
+            </div>
+          </div>
+        </div>
+        {keyboardOpen && <div className="cm-keyboard">
+          <div className="cm-keyboardHead"><span>ON-SCREEN KEYBOARD</span><button onClick={() => setKeyboardOpen(false)}>×</button></div>
+          {["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row) => <div className="cm-keyRow" key={row}>{row.split("").map((key) => <button key={key} onClick={() => pressKey(key)}>{key}</button>)}</div>)}
+          <div className="cm-keyRow special"><button onClick={() => pressKey("clear")}>Clear</button><button onClick={() => pressKey("space")}>Space</button><button onClick={() => pressKey("⌫")}>⌫</button><button onClick={() => pressKey("enter")}>↵</button></div>
+        </div>}
+        <div className="cm-composerFoot"><span>{selected.providerName} · {activeModelId}</span><span>{selected.offline ? "Requires local model download" : connected ? "Provider connected" : "Connect provider to start"}</span></div>
+      </div>
+
+      {error && <div className="cm-inlineError" role="alert">{error}<button onClick={() => setError("")}>×</button></div>}
+      {connectionNotice && <div className="cm-inlineNotice">{connectionNotice}<button onClick={() => setConnectionNotice("")}>×</button></div>}
+
+      {cameraOpen && <div className="cm-overlay" onClick={stopCamera}><div className="cm-cameraModal" onClick={(event) => event.stopPropagation()}><div className="cm-modalHead"><div><span className="cm-eyebrow">VISION INPUT</span><h2>Live camera</h2></div><button onClick={stopCamera}>×</button></div><video ref={videoRef} autoPlay playsInline muted/><div className="cm-modalActions"><span>Capture a frame to attach it to your message.</span><button onClick={captureImage}>Capture image</button></div></div></div>}
+
+      {manageOpen && <div className="cm-overlay" onClick={() => setManageOpen(false)}><section className="cm-providerModal" onClick={(event) => event.stopPropagation()}>
+        <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Credentials are kept in component memory for this browser session.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
+        <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}><option value="google">Google AI Studio</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama · Local</option><option value="custom">Custom OpenAI-compatible</option></select></label>
+        <label>API key{providerId === "ollama" ? " (not required for local Ollama)" : ""}<div className="cm-secretField"><input type={showKey ? "text" : "password"} value={providerKey} onChange={(event) => setProviderKey(event.target.value)} placeholder={providerId === "ollama" ? "Not required" : "Paste your personal API key"}/><button onClick={() => setShowKey((value) => !value)}>{showKey ? "Hide" : "Show"}</button></div></label>
+        <label>Base URL / endpoint<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder="https://api.provider.com/v1"/></label>
+        <label>Default model ID (optional)<input value={providerModelId} onChange={(event) => setProviderModelId(event.target.value)} placeholder="Use the selected model's default ID"/></label>
+        <div className="cm-providerHint"><b>Connected providers</b><div>{providerOptions.map((provider) => <div className="cm-connectedRow" key={provider.id}><span className="cm-brandMark" style={{ "--brand": provider.accent } as React.CSSProperties}>{provider.icon}</span><span>{provider.name}</span><small>{connections[provider.id] ? "Connected" : "Not connected"}</small>{connections[provider.id] && <button onClick={() => setConnections((current) => { const copy = { ...current }; delete copy[provider.id]; return copy; })}>Remove</button>}</div>)}</div></div>
+        {testMessage && <p className="cm-testMessage">{testMessage}</p>}
+        <div className="cm-modalActions"><button className="cm-testButton" onClick={testConnection} disabled={testing}>{testing ? "Testing…" : "Test connection"}</button><button className="cm-saveButton" onClick={saveConnection}>Save provider</button></div>
+        <p className="cm-securityNote">Security note: this prototype stores keys only in live component state; refreshing the page clears them. It is not an encrypted multi-user credential vault. Never deploy with shared credentials.</p>
+      </section></div>}
+    </section>
+  );
+}
