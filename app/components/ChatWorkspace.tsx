@@ -134,7 +134,7 @@ function readFile(file: File): Promise<Attachment> {
   });
 }
 
-async async async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
+async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
   const objectUrl = URL.createObjectURL(blob);
   const video = document.createElement("video");
   video.muted = true;
