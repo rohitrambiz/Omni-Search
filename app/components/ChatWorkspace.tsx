@@ -86,7 +86,7 @@ const profiles: ModelProfile[] = [
     provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
     endpoint: "http://localhost:11434/v1", icon: "Q4", accent: "#e879f9",
     description: "3.3 GB Q4_K_M download; may need CPU offload on a 4 GB GPU.",
-    vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
+    vision: true, thinking: true, thinkingMode: "always", offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
     downloadUrl: "https://ollama.com/library/qwen3-vl",
     downloadCommand: "ollama run qwen3-vl:4b-thinking-q4_K_M"
   },
