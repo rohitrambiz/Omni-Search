@@ -193,6 +193,8 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
 export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
   const [selectedId, setSelectedId] = useState("gpt-oss-groq");
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
+  const [discoveredProfiles, setDiscoveredProfiles] = useState<Partial<Record<ProviderId, ModelProfile[]>>>({});
+  const [discoveryBusy, setDiscoveryBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -224,15 +226,16 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
   const bottomRef = useRef<HTMLDivElement>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const selected = profiles.find((profile) => profile.id === selectedId) || profiles[0];
+  const allProfiles = useMemo(() => [...profiles, ...Object.values(discoveredProfiles).flatMap((items) => items || [])], [discoveredProfiles]);
+  const selected = allProfiles.find((profile) => profile.id === selectedId) || profiles[0];
   const connected = connections[selected.provider];
   const activeModelId = selected.modelId || connected?.modelId || "";
   const activeEndpoint = connected?.endpoint || selected.endpoint;
   const activeKey = connected?.apiKey || "";
-  const filteredProfiles = useMemo(() => profiles.filter((profile) => {
+  const filteredProfiles = useMemo(() => allProfiles.filter((profile) => {
     const query = selectorQuery.trim().toLowerCase();
     return !query || [profile.name, profile.providerName, profile.modelId, profile.description].some((value) => value.toLowerCase().includes(query));
-  }), [selectorQuery]);
+  }), [selectorQuery, allProfiles]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
