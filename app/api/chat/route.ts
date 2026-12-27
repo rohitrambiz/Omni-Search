@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
 type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-generate-content";
+type ChatPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string; detail?: "auto" | "low" | "high" } }
+  | { type: "video_url"; video_url: { url: string } };
+type ChatMessage = { role: "user" | "assistant" | "system"; content: string | ChatPart[] };
+
 const endpoints: Record<string, string> = {
   openai: "https://api.openai.com/v1",
   groq: "https://api.groq.com/openai/v1",
@@ -22,15 +28,36 @@ const endpoints: Record<string, string> = {
   custom: "",
 };
 
-function safeEndpoint(raw: string, fallback: string) {
+function safeEndpoint(raw: string, fallback: string, allowLocal: boolean) {
   let u: URL;
   try { u = new URL(raw || fallback); } catch { throw new Error("Invalid endpoint URL."); }
   if (!["https:", "http:"].includes(u.protocol) || u.username || u.password) throw new Error("Use a valid HTTP(S) endpoint without embedded credentials.");
   const h = u.hostname.toLowerCase();
-  if (["localhost", "127.0.0.1", "::1"].includes(h) || h.endsWith(".local") || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) {
-    throw new Error("Hosted OmniSearch cannot reach local/private endpoints. Use a public HTTPS endpoint or self-host beside Ollama.");
+  if (allowLocal) {
+    if (!["localhost", "127.0.0.1", "::1"].includes(h)) throw new Error("For Ollama, use localhost, 127.0.0.1 or ::1. Remote/private endpoints must use a separately secured connector.");
+  } else if (["localhost", "127.0.0.1", "::1"].includes(h) || h.endsWith(".local") || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) {
+    throw new Error("Hosted OmniSearch cannot reach a user's local/private endpoint. Run OmniSearch locally beside Ollama or use a reachable HTTPS endpoint.");
   }
   return u.toString().replace(/\/$/, "");
+}
+
+function dataUrlParts(url: string) {
+  const match = /^data:([^;,]+);base64,(.+)$/s.exec(url);
+  if (!match) throw new Error("Only base64 data URLs are supported for inline image/video attachments.");
+  return { mimeType: match[1], data: match[2] };
+}
+
+function toGeminiParts(content: string | ChatPart[]) {
+  if (typeof content === "string") return [{ text: content }];
+  return content.map((part) => {
+    if (part.type === "text") return { text: part.text };
+    const url = part.type === "image_url" ? part.image_url.url : part.video_url.url;
+    if (url.startsWith("data:")) {
+      const inlineData = dataUrlParts(url);
+      return { inlineData: { mimeType: inlineData.mimeType, data: inlineData.data } };
+    }
+    return { fileData: { fileUri: url, mimeType: part.type === "image_url" ? "image/jpeg" : "video/mp4" } };
+  });
 }
 
 function normalizedStream(upstream: ReadableStream<Uint8Array>, format: ApiFormat) {
@@ -68,17 +95,13 @@ function normalizedStream(upstream: ReadableStream<Uint8Array>, format: ApiForma
               text = data.choices?.[0]?.delta?.content || "";
             }
             if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\n\n"));
-          } catch {
-            // Ignore provider event frames that are not JSON payloads.
-          }
+          } catch { /* Ignore non-JSON provider event frames. */ }
         }
         if (done) {
           controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
         }
-      } catch (error) {
-        controller.error(error);
-      }
+      } catch (error) { controller.error(error); }
     },
     cancel() { reader.cancel(); },
   });
@@ -96,41 +119,61 @@ export async function POST(req: NextRequest) {
     if (provider === "anthropic" && format !== "anthropic-messages") return NextResponse.json({ error: "Anthropic requires the Messages API format." }, { status: 400 });
     if (provider === "google" && format !== "gemini-generate-content") return NextResponse.json({ error: "Google requires the Gemini Generate Content API format." }, { status: 400 });
     if (["openai", "groq", "deepseek", "openrouter", "ollama"].includes(provider) && format !== "openai-chat-completions") {
-      return NextResponse.json({ error: "This provider is configured for OpenAI-compatible Chat Completions. Use a custom adapter for another format." }, { status: 400 });
+      return NextResponse.json({ error: "This provider is configured for OpenAI-compatible Chat Completions." }, { status: 400 });
     }
+
     const key = typeof b.apiKey === "string" ? b.apiKey.trim() : "";
-    if (provider !== "ollama" && !key) return NextResponse.json({ error: "Add your personal API key in Connections & settings." }, { status: 400 });
+    if (provider !== "ollama" && !key) return NextResponse.json({ error: "Add your personal API key in Manage API Keys." }, { status: 400 });
     const model = String(b.model || "").trim();
     if (!model || model.length > 160) return NextResponse.json({ error: "Enter a valid model ID." }, { status: 400 });
-    const messages = Array.isArray(b.messages) ? b.messages.slice(-30) : [];
-    if (!messages.length || messages.some((m: any) => !["user", "assistant", "system"].includes(m.role) || typeof m.content !== "string")) {
-      return NextResponse.json({ error: "Invalid messages." }, { status: 400 });
-    }
-    const endpoint = safeEndpoint(String(b.endpoint || ""), endpoints[provider]);
+    const messages = (Array.isArray(b.messages) ? b.messages.slice(-30) : []) as ChatMessage[];
+    if (!messages.length || messages.some((m) =>
+      !["user", "assistant", "system"].includes(m.role) ||
+      !(typeof m.content === "string" || (Array.isArray(m.content) && m.content.every((p) =>
+        p && (p.type === "text" && typeof p.text === "string" ||
+        p.type === "image_url" && typeof p.image_url?.url === "string" ||
+        p.type === "video_url" && typeof p.video_url?.url === "string")
+      )))
+    )) return NextResponse.json({ error: "Invalid chat messages." }, { status: 400 });
+
+    const endpoint = safeEndpoint(String(b.endpoint || ""), endpoints[provider], provider === "ollama");
     const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "text/event-stream" };
     let url = "";
     let body: any;
+
     if (format === "anthropic-messages") {
       headers["x-api-key"] = key;
       headers["anthropic-version"] = "2023-06-01";
       url = endpoint + "/messages";
       body = {
-        model,
-        max_tokens: 4096,
-        stream: true,
-        system: messages.filter((m: any) => m.role === "system").map((m: any) => m.content).join("\n\n"),
-        messages: messages.filter((m: any) => m.role !== "system").map((m: any) => ({ role: m.role, content: m.content })),
+        model, max_tokens: 4096, stream: true,
+        system: messages.filter((m) => m.role === "system").map((m) => typeof m.content === "string" ? m.content : "").join("\n\n"),
+        messages: messages.filter((m) => m.role !== "system").map((m) => ({
+          role: m.role,
+          content: typeof m.content === "string" ? m.content : m.content.map((part) => {
+            if (part.type === "text") return { type: "text", text: part.text };
+            if (part.type === "image_url") {
+              const parsed = dataUrlParts(part.image_url.url);
+              return { type: "image", source: { type: "base64", media_type: parsed.mimeType, data: parsed.data } };
+            }
+            throw new Error("Video input is not wired for the Anthropic Messages adapter yet.");
+          })
+        })),
       };
     } else if (format === "gemini-generate-content") {
       headers["x-goog-api-key"] = key;
       url = endpoint + "/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse";
+      const system = messages.filter((m) => m.role === "system").flatMap((m) => typeof m.content === "string" ? [{ text: m.content }] : toGeminiParts(m.content));
       body = {
-        contents: messages.filter((m: any) => m.role !== "system").map((m: any) => ({
+        contents: messages.filter((m) => m.role !== "system").map((m) => ({
           role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
+          parts: toGeminiParts(m.content),
         })),
-        ...(messages.some((m: any) => m.role === "system") ? { systemInstruction: { parts: [{ text: messages.filter((m: any) => m.role === "system").map((m: any) => m.content).join("\n\n") }] } } : {}),
-        generationConfig: { temperature: 0.4 },
+        ...(system.length ? { systemInstruction: { parts: system } } : {}),
+        generationConfig: {
+          temperature: 0.4,
+          ...(b.thinking === true ? { thinkingConfig: { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } } : {})
+        },
       };
     } else {
       if (provider === "openrouter") {
@@ -139,8 +182,13 @@ export async function POST(req: NextRequest) {
       }
       if (key) headers.Authorization = "Bearer " + key;
       url = endpoint + "/chat/completions";
-      body = { model, messages, stream: true, temperature: 0.4 };
+      body = {
+        model, messages, stream: true, temperature: 0.4,
+        ...(b.thinking === true && provider === "groq" ? { reasoning_effort: String(b.thinkingLevel || "high") } : {}),
+        ...(b.thinking === true && provider === "deepseek" ? { thinking: { type: "enabled" } } : {}),
+      };
     }
+
     const upstream = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) });
     if (!upstream.ok) return NextResponse.json({ error: "Provider error (" + upstream.status + "): " + (await upstream.text()).slice(0, 800) }, { status: upstream.status });
     if (!upstream.body) return NextResponse.json({ error: "Provider returned no stream." }, { status: 502 });
