@@ -241,6 +241,16 @@ export default function ChatWorkspace() {
     if (recognitionRef.current) recognitionRef.current.stop?.();
   }, [cameraStream]);
 
+  function openProviderManager() {
+    setProviderId(selected.provider);
+    setProviderEndpoint(connected?.endpoint || selected.endpoint || providerOptions.find((item) => item.id === selected.provider)?.endpoint || "");
+    setProviderKey(connected?.apiKey || "");
+    setProviderModelId(connected?.modelId || "");
+    setTestMessage("");
+    setSelectorOpen(false);
+    setManageOpen(true);
+  }
+
   function chooseProfile(profile: ModelProfile) {
     setSelectedId(profile.id);
     setThinking(false);
@@ -562,15 +572,15 @@ export default function ChatWorkspace() {
                 {renderProviderIcon(selected)}<span><b>{selected.name}</b><small>{selected.providerName}</small></span><i>⌄</i>
               </button>
               {selectorOpen && <div className="cm-modelMenu">
-                <div className="cm-modelMenuHead"><b>Select a model</b><button onClick={() => { setSelectorOpen(false); setManageOpen(true); }}>Manage API keys ↗</button></div>
+                <div className="cm-modelMenuHead"><b>Select a model</b><button onClick={openProviderManager}>Manage API keys ↗</button></div>
                 <input value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} placeholder="Search models and providers…" autoFocus/>
                 <div className="cm-modelGroup"><span>GENERAL AI MODELS</span>
-                  {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text{profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}</div>)}
+                  {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text{profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}{profile.downloadCommand && <small className="cm-downloadCommand">{profile.downloadCommand}</small>}</div>)}
                 </div>
                 <div className="cm-modelGroup"><span>VISION AI MODELS</span>
                   {filteredProfiles.filter((profile) => profile.category === "vision").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Vision{profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}</div>)}
                 </div>
-                <button className="cm-manageFull" onClick={() => { setSelectorOpen(false); setManageOpen(true); }}>＋ Manage API keys & connections</button>
+                <button className="cm-manageFull" onClick={openProviderManager}>＋ Manage API keys & connections</button>
               </div>}
             </div>
             <div className="cm-composerHint">{selected.offline ? "LOCAL MODEL" : selected.vision ? "VISION ENABLED" : "GENERAL AI"}</div>
