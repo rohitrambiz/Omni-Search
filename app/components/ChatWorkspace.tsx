@@ -27,7 +27,7 @@ type ModelProfile = {
 };
 type Connection = { apiKey: string; endpoint: string; modelId: string };
 type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
-type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };\ntype SearchHit = { title: string; url: string; snippet: string; engine: string; sources?: string[] };
 type ApiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail: "auto" } }
@@ -191,7 +191,7 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
 }
 
 export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
-  const [selectedId, setSelectedId] = useState("gpt-oss-groq");
+  const [selectedId, setSelectedId] = useState("gpt-oss-groq");\n  const [composerMode, setComposerMode] = useState<"search" | "chat">("search");\n  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);\n  const [searchSources, setSearchSources] = useState<string[]>([]);\n  const [searchBusy, setSearchBusy] = useState(false);
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -582,6 +582,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       </div>
 
       <div className="cm-conversation">
+        {searchResults.length > 0 && <div className="cm-searchResults"><div className="cm-searchSummary"><b>{searchResults.length} unique web results</b><span>{searchSources.join(" · ")}</span></div>{searchResults.map((hit, index) => <article key={hit.url + index}><small>{(hit.sources || [hit.engine]).join(" · ")}</small><a href={hit.url} target="_blank" rel="noreferrer">{hit.title}</a><p>{hit.snippet}</p><span>{new URL(hit.url).hostname}</span></article>)}</div>}
         {messages.length === 0 ? (
           <div className="cm-welcome">
             <div className="cm-welcomeGlyph">✦</div>
@@ -604,7 +605,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 </div>
               </article>
             ))}
-            {busy && <div className="cm-thinking"><span/><span/><span/> {(thinking || selected.thinkingMode === "always") ? "Thinking through your request…" : "Generating response…"}</div>}
+            {(busy || searchBusy) && <div className="cm-thinking"><span/><span/><span/> {(thinking || selected.thinkingMode === "always") ? "Thinking through your request…" : "Generating response…"}</div>}
             <div ref={bottomRef}/>
           </div>
         )}
@@ -619,7 +620,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 {renderProviderIcon(selected)}<span><b>{selected.name}</b><small>{selected.providerName}</small></span><i>⌄</i>
               </button>
               {selectorOpen && <div className="cm-modelMenu">
-                <div className="cm-modelMenuHead"><b>Select a model</b><button onClick={openProviderManager}>Manage API keys ↗</button></div>
+                <div className="cm-modelMenuHead"><b>Select a mode or model</b><button onClick={openProviderManager}>Manage API keys ↗</button></div>\n                <button className={"cm-modelChoice " + (composerMode === "search" ? "active" : "")} onClick={() => { setComposerMode("search"); setSelectorOpen(false); }}><span className="cm-brandMark">⌕</span><span><b>Universal Web Search</b><small>Search all configured engines · merge and deduplicate results</small><em>SEARCH MODE</em></span>{composerMode === "search" && <strong>✓</strong>}</button>
                 <input value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} placeholder="Search models and providers…" autoFocus/>
                 <div className="cm-modelGroup"><span>GENERAL AI MODELS</span>
                   {filteredProfiles.filter((profile) => profile.category === "text").map((profile) => <div className="cm-modelChoice" key={profile.id}><button className={selectedId === profile.id ? "active" : ""} onClick={() => chooseProfile(profile)}>{renderProviderIcon(profile)}<span><b>{profile.name}</b><small>{profile.providerName} · Text{profile.thinkingMode === "always" ? " · Think always-on" : profile.thinking ? " · Think" : ""}</small>{profile.freeRoute && <em>{profile.freeRoute}</em>}</span>{selectedId === profile.id && <strong>✓</strong>}</button>{profile.downloadUrl && <a href={profile.downloadUrl} target="_blank" rel="noreferrer">Download</a>}{profile.downloadCommand && <small className="cm-downloadCommand">{profile.downloadCommand}</small>}</div>)}
@@ -630,10 +631,10 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 <button className="cm-manageFull" onClick={openProviderManager}>＋ Manage API keys & connections</button>
               </div>}
             </div>
-            <div className="cm-composerHint">{selected.offline ? "LOCAL MODEL" : selected.vision ? "VISION ENABLED" : "GENERAL AI"}</div>
+            <div className="cm-composerHint">{composerMode === "search" ? "MULTI-ENGINE SEARCH" : selected.offline ? "LOCAL MODEL" : selected.vision ? "VISION ENABLED" : "GENERAL AI"}</div>
           </div>
 
-          <textarea className="cm-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); } }} placeholder={selected.vision ? "Ask about an image, document or video…" : "Message your selected model…"} rows={2}/>
+          <textarea className="cm-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); } }} placeholder={composerMode === "search" ? "Search across all connected search engines…" : selected.vision ? "Ask about an image, document or video…" : "Message your selected model…"} rows={2}/>
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
               {selected.vision && <>
@@ -642,13 +643,13 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
               </>}
-              {selected.thinking && selected.thinkingMode !== "always" && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}{selected.thinkingMode === "always" && <span className="cm-thinkAlways">✧ Think · Always on</span>}
-              {thinking && selected.thinking && selected.thinkingMode !== "always" && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
+              {composerMode === "chat" && selected.thinking && selected.thinkingMode !== "always" && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}{composerMode === "chat" && selected.thinkingMode === "always" && <span className="cm-thinkAlways">✧ Think · Always on</span>}
+              {composerMode === "chat" && thinking && selected.thinking && selected.thinkingMode !== "always" && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
             </div>
             <div className="cm-alwaysTools">
               <button className={"cm-toolIcon " + (keyboardOpen ? "active" : "")} onClick={() => setKeyboardOpen((value) => !value)} title="Open floating keyboard" aria-label="Toggle floating keyboard">⌨</button>
               <button className={"cm-toolIcon " + (voiceActive ? "active recording" : "")} onClick={toggleVoice} title="Voice typing" aria-label="Toggle microphone">🎙</button>
-              <button className="cm-send" onClick={sendChat} disabled={busy || (!draft.trim() && attachments.length === 0)}>{busy ? "…" : "Send ↗"}</button>
+              <button className="cm-send" onClick={sendChat} disabled={busy || (!draft.trim() && attachments.length === 0)}>{busy || searchBusy ? "…" : composerMode === "search" ? "Search ↗" : "Send ↗"}</button>
             </div>
           </div>
         </div>
@@ -657,7 +658,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           {["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row) => <div className="cm-keyRow" key={row}>{row.split("").map((key) => <button key={key} onClick={() => pressKey(key)}>{key}</button>)}</div>)}
           <div className="cm-keyRow special"><button onClick={() => pressKey("clear")}>Clear</button><button onClick={() => pressKey("space")}>Space</button><button onClick={() => pressKey("⌫")}>⌫</button><button onClick={() => pressKey("enter")}>↵</button></div>
         </div>}
-        <div className="cm-composerFoot"><span>{selected.providerName} · {activeModelId}</span><span>{selected.offline ? (connected ? "Ollama connected · verify model is installed" : "Offline download required") : connected ? "Provider connected" : "Connect provider to start"}</span></div>
+        <div className="cm-composerFoot"><span>{composerMode === "search" ? "Search engines run behind the scenes · source attribution enabled" : selected.providerName + " · " + activeModelId}</span><span>{selected.offline ? (connected ? "Ollama connected · verify model is installed" : "Offline download required") : connected ? "Provider connected" : "Connect provider to start"}</span></div>
       </div>
 
       {error && <div className="cm-inlineError" role="alert">{error}<button onClick={() => setError("")}>×</button></div>}
