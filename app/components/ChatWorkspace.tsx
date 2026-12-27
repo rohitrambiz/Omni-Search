@@ -134,7 +134,7 @@ function readFile(file: File): Promise<Attachment> {
   });
 }
 
-async async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
+async async async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
   const objectUrl = URL.createObjectURL(blob);
   const video = document.createElement("video");
   video.muted = true;
@@ -236,6 +236,8 @@ export default function ChatWorkspace() {
 
   useEffect(() => () => {
     cameraStream?.getTracks().forEach((track) => track.stop());
+    if (recordingTimerRef.current) clearTimeout(recordingTimerRef.current);
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
     if (recognitionRef.current) recognitionRef.current.stop?.();
   }, [cameraStream]);
 
