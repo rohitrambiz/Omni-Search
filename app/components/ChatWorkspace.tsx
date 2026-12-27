@@ -27,7 +27,8 @@ type ModelProfile = {
 };
 type Connection = { apiKey: string; endpoint: string; modelId: string };
 type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
-type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };
+type SearchHit = { title: string; url: string; snippet: string; engines: string[] };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string; sources?: SearchHit[] };
 type ApiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail: "auto" } }
@@ -195,6 +196,8 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [discoveredProfiles, setDiscoveredProfiles] = useState<Partial<Record<ProviderId, ModelProfile[]>>>({});
   const [discoveryBusy, setDiscoveryBusy] = useState(false);
+  const [searchKeys, setSearchKeys] = useState({ serpapi: "", brave: "", kagi: "", tavily: "", exa: "" });
+  const [webSearchEnabled, setWebSearchEnabled] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -508,74 +511,93 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     if ((!text && attachments.length === 0) || busy) return;
     if (selected.offline && !connected) {
       setError("Connect Ollama and install the selected model. Local inference needs OmniSearch and Ollama running on the same computer.");
-      openProviderManager();
-      return;
+      openProviderManager(); return;
     }
     if (selected.provider !== "ollama" && !activeKey) {
       setError("Connect " + selected.providerName + " first using Manage API keys.");
-      openProviderManager();
-      return;
+      openProviderManager(); return;
     }
     const userMessage: ChatMessage = { role: "user", content: text, attachments };
     const next = [...messages, userMessage];
-    const apiMessages = next.map((message): { role: string; content: string | ApiPart[] } => {
-      const parts: ApiPart[] = [];
-      if (message.content) parts.push({ type: "text", text: message.content });
-      for (const attachment of message.attachments || []) {
-        if (attachment.textContent !== undefined) parts.push({ type: "text", text: "Attached text file: " + attachment.name + "\n" + attachment.textContent });
-        else if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
-        else if (attachment.type.startsWith("video/")) parts.push({ type: "video_url", video_url: { url: attachment.dataUrl } });
-        else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } });
-      }
-      return { role: message.role, content: parts.length ? parts : message.content };
-    });
-    const requestPayload = JSON.stringify({
-      provider: selected.provider, model: activeModelId, apiKey: activeKey,
-      endpoint: activeEndpoint, apiFormat: selected.apiFormat,
-      thinking: selected.thinkingMode === "always" || (thinking && !!selected.thinking),
-      thinkingLevel, messages: apiMessages
-    });
-    // Vercel serverless requests have a small body limit; reject oversized base64 attachments before sending.
-    if (requestPayload.length > 4_000_000) {
-      setError("These attachments and conversation history exceed the hosted request limit. Remove some files or start a new chat, then try again.");
-      return;
-    }
-    setMessages(next);
-    setDraft("");
-    setAttachments([]);
-    setBusy(true);
-    setError("");
+    setMessages(next); setDraft(""); setAttachments([]); setBusy(true); setError("");
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: requestPayload
+      let sources: SearchHit[] = [];
+      let searchNote = "";
+      const hasSearchKeys = Object.values(searchKeys).some((key) => key.trim());
+      if (webSearchEnabled && text && hasSearchKeys) {
+        setConnectionNotice("Searching connected engines and removing duplicate pages…");
+        const response = await fetch("/api/search", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: text, engines: {
+            serpapi: { key: searchKeys.serpapi }, brave: { key: searchKeys.brave },
+            kagi: { key: searchKeys.kagi }, tavily: { key: searchKeys.tavily }, exa: { key: searchKeys.exa }
+          }, maxResults: 10 })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Web search failed.");
+        const unique = new Map<string, SearchHit>();
+        for (const hit of payload.combined || []) {
+          try {
+            const url = new URL(hit.url);
+            url.hash = "";
+            ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach((key) => url.searchParams.delete(key));
+            const canonical = url.hostname.toLowerCase().replace(/^www\./, "") + url.pathname.replace(/\/$/, "") + url.search;
+            const prior = unique.get(canonical);
+            if (!prior) unique.set(canonical, { title: hit.title, url: hit.url, snippet: hit.snippet || "", engines: [hit.engine] });
+            else {
+              if (hit.snippet && hit.snippet.length > prior.snippet.length) prior.snippet = hit.snippet;
+              if (!prior.engines.includes(hit.engine)) prior.engines.push(hit.engine);
+            }
+          } catch { /* Skip malformed result URLs. */ }
+        }
+        sources = Array.from(unique.values()).slice(0, 24);
+        const successful = (payload.engines || []).filter((engine: any) => engine.status === "ok").map((engine: any) => engine.engine);
+        searchNote = sources.length
+          ? "WEB SEARCH EVIDENCE (deduplicated; preserve these exact source IDs in citations):\n" + sources.map((hit, index) => "[" + (index + 1) + "] " + hit.title + "\nURL: " + hit.url + "\nFound by: " + hit.engines.join(", ") + "\nExtract: " + hit.snippet).join("\n\n") + "\n\nCite factual claims using [1], [2], etc. Do not invent sources. Mention which search engines found a result when useful."
+          : "Web search ran, but no results were returned. Do not claim you searched successfully.";
+        setConnectionNotice(successful.length + " search sources checked · " + sources.length + " unique pages.");
+      } else if (webSearchEnabled && text && !hasSearchKeys) {
+        searchNote = "No web search API keys are connected. Answer from model knowledge and do not claim to have searched the web.";
+      }
+      const apiMessages: { role: string; content: string | ApiPart[] }[] = [];
+      if (searchNote) apiMessages.push({ role: "system", content: "You are OmniSearch. Answer accurately. Separate sourced facts from uncertainty. Cite search evidence with numbered references.\n\n" + searchNote });
+      for (const message of next) {
+        const parts: ApiPart[] = [];
+        if (message.content) parts.push({ type: "text", text: message.content });
+        for (const attachment of message.attachments || []) {
+          if (attachment.textContent !== undefined) parts.push({ type: "text", text: "Attached text file: " + attachment.name + "\n" + attachment.textContent });
+          else if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
+          else if (attachment.type.startsWith("video/")) parts.push({ type: "video_url", video_url: { url: attachment.dataUrl } });
+          else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } });
+        }
+        apiMessages.push({ role: message.role, content: parts.length ? parts : message.content });
+      }
+      const requestPayload = JSON.stringify({
+        provider: selected.provider, model: activeModelId, apiKey: activeKey,
+        endpoint: activeEndpoint, apiFormat: selected.apiFormat,
+        thinking: selected.thinkingMode === "always" || (thinking && !!selected.thinking),
+        thinkingLevel, messages: apiMessages
       });
+      if (requestPayload.length > 4_000_000) throw new Error("These attachments and conversation history exceed the hosted request limit. Remove some files or start a new chat.");
+      let answer = "";
+      const assistantMessage = () => ({
+        role: "assistant" as const, content: answer, modelName: selected.name,
+        modelIcon: selected.icon, modelAccent: selected.accent, sources
+      });
+      setMessages([...next, assistantMessage()]);
+      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: requestPayload });
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({}));
         throw new Error(body.error || "Chat request failed.");
       }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let answer = "";
+      const reader = response.body.getReader(), decoder = new TextDecoder();
       let eventBuffer = "";
-      const assistantMessage = () => ({
-        role: "assistant" as const,
-        content: answer,
-        modelName: selected.name,
-        modelIcon: selected.icon,
-        modelAccent: selected.accent
-      });
-      setMessages([...next, assistantMessage()]);
       const processFrame = (frame: string) => {
         for (const line of frame.split(/\r?\n/)) {
           if (!line.startsWith("data:")) continue;
           const raw = line.slice(5).trim();
           if (!raw || raw === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(raw);
-            answer += parsed.choices?.[0]?.delta?.content || "";
-            setMessages([...next, assistantMessage()]);
-          } catch { /* Ignore malformed or non-JSON provider frames. */ }
+          try { answer += JSON.parse(raw).choices?.[0]?.delta?.content || ""; setMessages([...next, assistantMessage()]); } catch { /* Ignore malformed frames. */ }
         }
       };
       while (true) {
@@ -584,16 +606,10 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         const frames = eventBuffer.split(/\r?\n\r?\n/);
         eventBuffer = frames.pop() || "";
         frames.forEach(processFrame);
-        if (done) {
-          if (eventBuffer.trim()) processFrame(eventBuffer);
-          break;
-        }
+        if (done) { if (eventBuffer.trim()) processFrame(eventBuffer); break; }
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Chat failed.");
-    } finally {
-      setBusy(false);
-    }
+    } catch (e) { setError(e instanceof Error ? e.message : "Chat failed."); }
+    finally { setBusy(false); }
   }
 
   function renderProviderIcon(profile: Pick<ModelProfile, "icon" | "accent">) {
