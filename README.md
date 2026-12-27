@@ -4,9 +4,9 @@ OmniSearch is a source-transparent AI search and creation workspace. Original pr
 
 ## Workspaces
 
-- **Chat (Text):** normal AI chat, web search and research with engine-specific original results, AI writing and lyrics tools.
+- **Chat:** a model-aware multi-provider chat workspace with text and vision model selection, capability-gated attachments/camera/video recording, optional thinking controls, an on-screen keyboard and voice input. Writing and lyrics are handled as prompts through general-purpose AI models rather than separate tools.
 - **Image:** image search, image generation, editing, enhancement, design and manipulation.
-- **Audio:** Voice & Speech (TTS, voice generation/editing/separation) and Music & Songs (music, song and instrumental generation/editing). Lyrics stay in Chat.
+- **Audio:** Voice & Speech (TTS, voice generation/editing/separation) and Music & Songs (music, song and instrumental generation/editing). Lyrics and text fixing are handled directly by the selected AI model; there are no separate writing or lyrics workspaces.
 - **Video:** video search, text/image-to-video, generation, editing, animation/effects and avatar tools.
 
 ## Directory architecture
