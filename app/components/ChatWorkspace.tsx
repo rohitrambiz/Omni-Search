@@ -241,7 +241,63 @@ export default function ChatWorkspace() {
   }
 
   async function addFiles(fileList: FileList | File[]) {
-    const files = Array.from(fileLi  async function toggleRecording() {
+    const files = Array.from(fileList);
+    const allowed = files.filter((file) => {
+      const image = file.type.startsWith("image/") && file.size <= 12 * 1024 * 1024;
+      const video = !!selected.videoInput && file.type.startsWith("video/") && file.size <= 20 * 1024 * 1024;
+      const pdf = selected.apiFormat === "gemini-generate-content" && file.type === "application/pdf" && file.size <= 15 * 1024 * 1024;
+      const text = (file.type.startsWith("text/") || /\.(txt|md|csv|json|xml)$/i.test(file.name)) && file.size <= 512 * 1024;
+      return image || video || pdf || text;
+    });
+    const rejected = files.length - allowed.length;
+    if (rejected) setError("Some files were skipped. Supported: images up to 12 MB, text/CSV/JSON up to 512 KB, and for Gemini models PDFs up to 15 MB and video up to 20 MB.");
+    try {
+      const next = await Promise.all(allowed.map(readFile));
+      setAttachments((current) => [...current, ...next]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Attachment failed.");
+    }
+  }
+
+  async function captureImage() {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (blob) {
+      const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
+      setAttachments((current) => [...current, { id: String(Date.now()), name: file.name, type: file.type, dataUrl: canvas.toDataURL("image/jpeg", 0.9), size: file.size }]);
+      stopCamera();
+    }
+  }
+
+  async function openCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("Camera access is not supported in this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      setCameraStream(stream);
+      setCameraOpen(true);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Camera access was not available. Check browser permissions.");
+    }
+  }
+
+  function stopCamera() {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    setCameraStream(null);
+    setCameraOpen(false);
+  }
+
+  async function toggleRecording() {
     if (recording) {
       if (recordingTimerRef.current) clearTimeout(recordingTimerRef.current);
       recorderRef.current?.stop();
@@ -278,61 +334,6 @@ export default function ChatWorkspace() {
       recordingTimerRef.current = setTimeout(() => {
         if (recorder.state === "recording") recorder.stop();
       }, 15000);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start recording. Check camera and microphone permissions.");
-    }
-  }idth, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-    if (blob) {
-      const file = new File([blob], "camera-capture.jpg", { type: "image/jpeg" });
-      setAttachments((current) => [...current, { id: String(Date.now()), name: file.name, type: file.type, dataUrl: canvas.toDataURL("image/jpeg", 0.9), size: file.size }]);
-      stopCamera();
-    }
-  }
-
-  async function openCamera() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-      setCameraStream(stream);
-      setCameraOpen(true);
-      setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Camera access was not available. Check browser permissions.");
-    }
-  }
-
-  function stopCamera() {
-    cameraStream?.getTracks().forEach((track) => track.stop());
-    setCameraStream(null);
-    setCameraOpen(false);
-  }
-
-  async function toggleRecording() {
-    if (recording) {
-      recorderRef.current?.stop();
-      setRecording(false);
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Video recording is not supported in this browser.");
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      const recorder = new MediaRecorder(stream);
-      recordingChunksRef.current = [];
-      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
-      recorder.onstop = async () => {
-        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "video/webm" });
-        const file = new File([blob], "omnisearch-recording.webm", { type: blob.type });
-        try { setAttachments((current) => [...current, await readFile(file)]); }
-        catch (e) { setError(e instanceof Error ? e.message : "Recording could not be attached."); }
-        stream.getTracks().forEach((track) => track.stop());
-      };
-      recorder.start();
-      recorderRef.current = recorder;
-      setRecording(true);
-      setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start recording. Check camera and microphone permissions.");
     }
