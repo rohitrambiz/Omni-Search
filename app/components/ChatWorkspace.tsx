@@ -28,7 +28,8 @@ type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: 
 type ApiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail: "auto" } }
-  | { type: "video_url"; video_url: { url: string } }\n  | { type: "file_data"; file_data: { data: string; mime_type: string; name: string } };
+  | { type: "video_url"; video_url: { url: string } }
+  | { type: "file_data"; file_data: { data: string; mime_type: string; name: string } };
 
 const profiles: ModelProfile[] = [
   {
