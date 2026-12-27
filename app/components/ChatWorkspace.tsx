@@ -536,10 +536,11 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Web search failed.");
         const unique = new Map<string, SearchHit>();
-        for (const hit of payload.combined || []) {
+        for (const engine of payload.engines || []) for (const hit of engine.results || []) {
           try {
             const url = new URL(hit.url);
             url.hash = "";
+            url.searchParams.sort();
             ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach((key) => url.searchParams.delete(key));
             const canonical = url.hostname.toLowerCase().replace(/^www\./, "") + url.pathname.replace(/\/$/, "") + url.search;
             const prior = unique.get(canonical);
