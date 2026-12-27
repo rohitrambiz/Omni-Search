@@ -4,7 +4,8 @@ type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-gene
 type ChatPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail?: "auto" | "low" | "high" } }
-  | { type: "video_url"; video_url: { url: string } }\n  | { type: "file_data"; file_data: { data: string; mime_type: string; name?: string } };
+  | { type: "video_url"; video_url: { url: string } }
+  | { type: "file_data"; file_data: { data: string; mime_type: string; name?: string } };
 type ChatMessage = { role: "user" | "assistant" | "system"; content: string | ChatPart[] };
 
 const endpoints: Record<string, string> = {
@@ -136,7 +137,8 @@ export async function POST(req: NextRequest) {
       !(typeof m.content === "string" || (Array.isArray(m.content) && m.content.every((p) =>
         p && (p.type === "text" && typeof p.text === "string" ||
         p.type === "image_url" && typeof p.image_url?.url === "string" ||
-        p.type === "video_url" && typeof p.video_url?.url === "string" ||\n        p.type === "file_data" && typeof p.file_data?.data === "string" && typeof p.file_data?.mime_type === "string")
+        p.type === "video_url" && typeof p.video_url?.url === "string" ||
+        p.type === "file_data" && typeof p.file_data?.data === "string" && typeof p.file_data?.mime_type === "string")
       )))
     )) return NextResponse.json({ error: "Invalid chat messages." }, { status: 400 });
 
