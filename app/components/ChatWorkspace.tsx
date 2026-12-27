@@ -21,6 +21,8 @@ type ModelProfile = {
   videoInput?: boolean;
   offline?: boolean;
   freeRoute?: string;
+  downloadUrl?: string;
+  downloadCommand?: string;
 };
 type Connection = { apiKey: string; endpoint: string; modelId: string };
 type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
@@ -33,44 +35,68 @@ type ApiPart =
 
 const profiles: ModelProfile[] = [
   {
-    id: "llama-groq", name: "Llama 3.3 70B", modelId: "llama-3.3-70b-versatile",
+    id: "gpt-oss-groq", name: "GPT-OSS 120B", modelId: "openai/gpt-oss-120b",
     provider: "groq", providerName: "Groq", category: "text", apiFormat: "openai-chat-completions",
-    endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b",
-    description: "Fast general-purpose chat model."
+    endpoint: "https://api.groq.com/openai/v1", icon: "◎", accent: "#f59e0b",
+    description: "General reasoning model. Free-plan access is rate-limited.",
+    thinking: true, freeRoute: "FREE API · GROQ LIMITS"
   },
   {
-    id: "deepseek-chat", name: "DeepSeek Chat", modelId: "deepseek-chat",
-    provider: "deepseek", providerName: "DeepSeek", category: "text", apiFormat: "openai-chat-completions",
-    endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff",
-    description: "General-purpose conversation and coding."
-  },
-  {
-    id: "gemini-25-flash", name: "Gemini 2.5 Flash", modelId: "gemini-2.5-flash",
+    id: "gemini-38-flash", name: "Gemini 3.8 Flash", modelId: "gemini-3.8-flash",
     provider: "google", providerName: "Google AI Studio", category: "vision", apiFormat: "gemini-generate-content",
     endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff",
-    description: "Image and video understanding with configurable thinking.",
-    vision: true, thinking: true, videoInput: true
+    description: "Multimodal image, document and video understanding with configurable thinking.",
+    vision: true, thinking: true, videoInput: true, freeRoute: "FREE API · GOOGLE QUOTA"
   },
   {
-    id: "qwen25-vl-3b", name: "Qwen2.5-VL 3B", modelId: "qwen2.5vl:3b",
-    provider: "ollama", providerName: "Ollama (local)", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "http://localhost:11434/v1", icon: "Q", accent: "#e879f9",
-    description: "Compact vision-language model for local inference.",
-    vision: true, offline: true
+    id: "qwen38-groq", name: "Qwen 3.8 27B", modelId: "qwen/qwen3.8-27b",
+    provider: "groq", providerName: "Groq", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "https://api.groq.com/openai/v1", icon: "Q", accent: "#e879f9",
+    description: "Vision + thinking model for image analysis, OCR and visual questions.",
+    vision: true, thinking: true, freeRoute: "FREE PLAN · RATE LIMITED"
   },
   {
-    id: "qwen3-vl-thinking", name: "Qwen3-VL 4B", modelId: "qwen3-vl:4b",
-    provider: "ollama", providerName: "Ollama (local)", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "http://localhost:11434/v1", icon: "Q", accent: "#e879f9",
-    description: "Local vision-language model with model-dependent reasoning controls; verify the installed tag in Ollama.",
-    vision: true, thinking: true, offline: true
+    id: "gemma4-26b", name: "Gemma 4 26B A4B", modelId: "google/gemma-4-26b-a4b-it:free",
+    provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "https://openrouter.ai/api/v1", icon: "◇", accent: "#67b7ff",
+    description: "Free multimodal model with image input and configurable reasoning.",
+    vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
+    downloadUrl: "https://huggingface.co/google/gemma-4-26b-a4b-it"
   },
   {
-    id: "moondream-local", name: "Moondream", modelId: "moondream:latest",
-    provider: "ollama", providerName: "Ollama (local)", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "http://localhost:11434/v1", icon: "M", accent: "#61c9ae",
-    description: "Lightweight local image understanding.",
-    vision: true, offline: true
+    id: "gemma4-31b", name: "Gemma 4 31B", modelId: "google/gemma-4-31b-it:free",
+    provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "https://openrouter.ai/api/v1", icon: "◇", accent: "#67b7ff",
+    description: "Free hosted vision and reasoning model; larger local download.",
+    vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
+    downloadUrl: "https://huggingface.co/google/gemma-4-31b-it"
+  },
+  {
+    id: "qwen3-vl-2b", name: "Qwen3-VL 2B", modelId: "qwen3-vl:2b",
+    provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "http://localhost:11434/v1", icon: "◉", accent: "#e879f9",
+    description: "Small local vision-language model. Download before use.",
+    vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
+    downloadUrl: "https://ollama.com/library/qwen3-vl",
+    downloadCommand: "ollama run qwen3-vl:2b"
+  },
+  {
+    id: "qwen3-vl-4b", name: "Qwen3-VL 4B", modelId: "qwen3-vl:4b",
+    provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "http://localhost:11434/v1", icon: "◉", accent: "#e879f9",
+    description: "3.3 GB Ollama model; a useful small local vision option.",
+    vision: true, thinking: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
+    downloadUrl: "https://ollama.com/library/qwen3-vl",
+    downloadCommand: "ollama run qwen3-vl:4b"
+  },
+  {
+    id: "moondream-local", name: "Moondream 1.8B", modelId: "moondream:latest",
+    provider: "ollama", providerName: "Ollama · Local", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "http://localhost:11434/v1", icon: "◌", accent: "#61c9ae",
+    description: "Small 1.7 GB vision model for local image understanding.",
+    vision: true, offline: true, freeRoute: "OFFLINE DOWNLOAD REQUIRED",
+    downloadUrl: "https://ollama.com/library/moondream",
+    downloadCommand: "ollama run moondream"
   },
 ];
 
@@ -82,7 +108,6 @@ const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: s
   { id: "ollama", name: "Ollama · Local", endpoint: "http://localhost:11434/v1", icon: "⬡", accent: "#61c9ae", format: "openai-chat-completions" },
   { id: "custom", name: "Custom OpenAI-compatible", endpoint: "", icon: "+", accent: "#a99aff", format: "openai-chat-completions" },
 ];
-
 function readFile(file: File): Promise<Attachment> {
   return new Promise((resolve, reject) => {
     if (file.type.startsWith("text/") || /\.(txt|md|csv|json|xml)$/i.test(file.name)) {
@@ -103,7 +128,7 @@ function readFile(file: File): Promise<Attachment> {
 }
 
 export default function ChatWorkspace() {
-  const [selectedId, setSelectedId] = useState("llama-groq");
+  const [selectedId, setSelectedId] = useState("gpt-oss-groq");
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
