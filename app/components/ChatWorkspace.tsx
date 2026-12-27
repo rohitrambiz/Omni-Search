@@ -84,6 +84,13 @@ const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: s
 
 function readFile(file: File): Promise<Attachment> {
   return new Promise((resolve, reject) => {
+    if (file.type.startsWith("text/") || /\\.(txt|md|csv|json|xml)$/i.test(file.name)) {
+      file.text().then((text) => resolve({
+        id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+        name: file.name, type: file.type || "text/plain", dataUrl: "", size: file.size, textContent: text
+      })).catch(reject);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => resolve({
       id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random(),
@@ -160,7 +167,13 @@ export default function ChatWorkspace() {
 
   async function addFiles(fileList: FileList | File[]) {
     const files = Array.from(fileList);
-    const allowed = files.filter((file) => file.type.startsWith("image/") || (selected.videoInput && file.type.startsWith("video/")));
+    const allowed = files.filter((file) => {
+      const image = file.type.startsWith("image/") && file.size <= 12 * 1024 * 1024;
+      const video = !!selected.videoInput && file.type.startsWith("video/") && file.size <= 20 * 1024 * 1024;
+      const pdf = selected.apiFormat === "gemini-generate-content" && file.type === "application/pdf" && file.size <= 15 * 1024 * 1024;
+      const text = (file.type.startsWith("text/") || /\\.(txt|md|csv|json|xml)$/i.test(file.name)) && file.size <= 512 * 1024;
+      return image || video || pdf || text;
+    });
     const rejected = files.length - allowed.length;
     if (rejected) setError("Some files were skipped. Supported: images (12 MB), text/CSV/JSON (512 KB), and for Gemini models PDFs (15 MB) and video (20 MB).");
     try {
@@ -348,8 +361,10 @@ export default function ChatWorkspace() {
       const parts: ApiPart[] = [];
       if (message.content) parts.push({ type: "text", text: message.content });
       for (const attachment of message.attachments || []) {
-        if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
+        if (attachment.textContent !== undefined) parts.push({ type: "text", text: "Attached text file: " + attachment.name + "\\n" + attachment.textContent });
+        else if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
         else if (attachment.type.startsWith("video/")) parts.push({ type: "video_url", video_url: { url: attachment.dataUrl } });
+        else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } } as any);
       }
       return { role: message.role, content: parts.length ? parts : message.content };
     });
@@ -422,7 +437,7 @@ export default function ChatWorkspace() {
                 <div className="cm-messageAvatar">{message.role === "user" ? "Y" : selected.icon}</div>
                 <div className="cm-messageBody"><div className="cm-messageMeta"><b>{message.role === "user" ? "You" : selected.name}</b><span>{message.role === "user" ? "YOUR MESSAGE" : "MODEL RESPONSE"}</span></div>
                   {message.content && <p>{message.content}</p>}
-                  {!!message.attachments?.length && <div className="cm-attachmentPreview">{message.attachments.map((attachment) => attachment.type.startsWith("image/") ? <figure key={attachment.id}><img src={attachment.dataUrl} alt={attachment.name}/><figcaption>{attachment.name}</figcaption></figure> : <figure key={attachment.id}><video src={attachment.dataUrl} controls/><figcaption>{attachment.name}</figcaption></figure>)}</div>}
+                  {!!message.attachments?.length && <div className="cm-attachmentPreview">{message.attachments.map((attachment) => attachment.type.startsWith("image/") ? <figure key={attachment.id}><img src={attachment.dataUrl} alt={attachment.name}/><figcaption>{attachment.name}</figcaption></figure> : attachment.type.startsWith("video/") ? <figure key={attachment.id}><video src={attachment.dataUrl} controls/><figcaption>{attachment.name}</figcaption></figure> : <figure key={attachment.id}><div className="cm-documentPreview">{attachment.type === "application/pdf" ? "PDF" : "TXT"}</div><figcaption>{attachment.name}</figcaption></figure>)}</div>}
                 </div>
               </article>
             ))}
@@ -459,7 +474,7 @@ export default function ChatWorkspace() {
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
               {selected.vision && <>
-                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json" : "image/*,.txt,.md,.csv,.json"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
+                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {selected.videoInput && <button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record a video"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
