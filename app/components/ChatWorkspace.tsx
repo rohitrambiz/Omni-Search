@@ -287,6 +287,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
   }
 
   function chooseProfile(profile: ModelProfile) {
+    setComposerMode("chat");
     setSelectedId(profile.id);
     setThinking(false);
     setSelectorOpen(false);
