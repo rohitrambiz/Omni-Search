@@ -84,7 +84,7 @@ const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: s
 
 function readFile(file: File): Promise<Attachment> {
   return new Promise((resolve, reject) => {
-    if (file.type.startsWith("text/") || /\\.(txt|md|csv|json|xml)$/i.test(file.name)) {
+    if (file.type.startsWith("text/") || /\.(txt|md|csv|json|xml)$/i.test(file.name)) {
       file.text().then((text) => resolve({
         id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random(),
         name: file.name, type: file.type || "text/plain", dataUrl: "", size: file.size, textContent: text
@@ -171,7 +171,7 @@ export default function ChatWorkspace() {
       const image = file.type.startsWith("image/") && file.size <= 12 * 1024 * 1024;
       const video = !!selected.videoInput && file.type.startsWith("video/") && file.size <= 20 * 1024 * 1024;
       const pdf = selected.apiFormat === "gemini-generate-content" && file.type === "application/pdf" && file.size <= 15 * 1024 * 1024;
-      const text = (file.type.startsWith("text/") || /\\.(txt|md|csv|json|xml)$/i.test(file.name)) && file.size <= 512 * 1024;
+      const text = (file.type.startsWith("text/") || /\.(txt|md|csv|json|xml)$/i.test(file.name)) && file.size <= 512 * 1024;
       return image || video || pdf || text;
     });
     const rejected = files.length - allowed.length;
@@ -361,7 +361,7 @@ export default function ChatWorkspace() {
       const parts: ApiPart[] = [];
       if (message.content) parts.push({ type: "text", text: message.content });
       for (const attachment of message.attachments || []) {
-        if (attachment.textContent !== undefined) parts.push({ type: "text", text: "Attached text file: " + attachment.name + "\\n" + attachment.textContent });
+        if (attachment.textContent !== undefined) parts.push({ type: "text", text: "Attached text file: " + attachment.name + "\n" + attachment.textContent });
         else if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
         else if (attachment.type.startsWith("video/")) parts.push({ type: "video_url", video_url: { url: attachment.dataUrl } });
         else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } } as any);
