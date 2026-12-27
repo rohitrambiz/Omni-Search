@@ -259,3 +259,42 @@ body{background:#0b0e12;color:#e7edf2}.app{background:#0b0e12}.side{background:#
 .cm-modelTrigger{background:#f8fafc!important;border:2px solid #64748b!important;color:#111827!important}
 .cm-modelTrigger b{color:#0f172a!important;font-weight:800!important}
 .cm-modelTrigger small{color:#334155!important}
+
+
+/* Inverted high-contrast model selector: dark surfaces with bright, readable text. */
+.cm-modelMenu{
+  background:#101827!important;color:#f8fafc!important;
+  border:2px solid #64748b!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.65)!important;
+}
+.cm-modelMenuHead>b{color:#f8fafc!important}
+.cm-modelMenuHead button,.cm-manageFull{
+  background:#26364b!important;border:1px solid #64748b!important;
+  color:#f8fafc!important;font-weight:700!important;
+}
+.cm-modelMenu>input{
+  background:#080f1b!important;color:#fff!important;
+  border:2px solid #64748b!important;
+}
+.cm-modelMenu>input::placeholder{color:#aebdce!important}
+.cm-modelGroup{background:#172337!important;border:1px solid #34465e!important;border-radius:9px!important;padding:7px!important}
+.cm-modelGroup>span{color:#cbd5e1!important;font-weight:800!important}
+.cm-modelChoice{background:#202f45!important;border:1px solid #40536d!important}
+.cm-modelChoice>button{
+  background:#202f45!important;color:#f8fafc!important;
+  border:0!important;border-radius:7px!important;
+}
+.cm-modelChoice>button:hover,.cm-modelChoice>button.active{
+  background:#344b69!important;outline:2px solid #93c5fd!important;
+}
+.cm-modelChoice>button b{color:#fff!important;font-size:12px!important;font-weight:800!important}
+.cm-modelChoice>button small{color:#d1dbe8!important;font-size:10px!important;font-weight:600!important}
+.cm-modelChoice>button em{color:#fde68a!important;font-size:9px!important;font-weight:800!important}
+.cm-modelChoice>button strong{color:#86efac!important}
+.cm-modelChoice>a{background:#34465c!important;color:#f8fafc!important;border-color:#71859b!important}
+.cm-modelGroup>button{background:#202f45!important;color:#f8fafc!important}
+.cm-modelGroup>button b{color:#fff!important}
+.cm-modelGroup>button small{color:#d1dbe8!important}
+.cm-modelTrigger{background:#172337!important;border:2px solid #64748b!important;color:#fff!important}
+.cm-modelTrigger b{color:#fff!important;font-weight:800!important}
+.cm-modelTrigger small{color:#d1dbe8!important}
