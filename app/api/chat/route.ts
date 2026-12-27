@@ -95,7 +95,7 @@ function normalizedStream(upstream: ReadableStream<Uint8Array>, format: ApiForma
                 continue;
               }
             } else if (format === "gemini-generate-content") {
-              text = (data.candidates?.[0]?.content?.parts || []).map((part: any) => part.text || "").join("");
+              text = (data.candidates?.[0]?.content?.parts || []).filter((part: any) => !part.thought).map((part: any) => part.text || "").join("");
             } else {
               text = data.choices?.[0]?.delta?.content || "";
             }
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
         ...(system.length ? { systemInstruction: { parts: system } } : {}),
         generationConfig: {
           temperature: 0.4,
-          ...(b.thinking === true ? { thinkingConfig: model.startsWith("gemini-2.5") ? { thinkingBudget: ({ low: 1024, medium: 4096, high: 8192, max: 24576 } as Record<string, number>)[String(b.thinkingLevel || "high")] || 8192 } : { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } } : {})
+          ...(typeof b.thinking === "boolean" ? { thinkingConfig: b.thinking ? { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } : { thinkingLevel: "LOW" } } : {})
         },
       };
     } else {
@@ -190,9 +190,9 @@ export async function POST(req: NextRequest) {
       url = endpoint + "/chat/completions";
       body = {
         model, messages, stream: true, temperature: 0.4,
-        ...(b.thinking === true && provider === "groq" ? { reasoning_effort: String(b.thinkingLevel || "high") } : {}),
-        ...(provider === "ollama" ? { reasoning_effort: b.thinking === true ? String(b.thinkingLevel || "high") : "none" } : {}),
-        ...(b.thinking === true && provider === "deepseek" ? { thinking: { type: "enabled" } } : {}),
+        ...(typeof b.thinking === "boolean" && provider === "groq" ? { reasoning_effort: b.thinking ? String(b.thinkingLevel || "high") : "none" } : {}),
+        ...(typeof b.thinking === "boolean" && provider === "ollama" ? { reasoning_effort: b.thinking ? String(b.thinkingLevel || "high") : "none" } : {}),
+        ...(typeof b.thinking === "boolean" && provider === "openrouter" ? { reasoning: b.thinking ? { enabled: true, effort: String(b.thinkingLevel || "high") } : { enabled: false } } : {}),\n        ...(b.thinking === true && provider === "deepseek" ? { thinking: { type: "enabled" } } : {}),
       };
     }
 
