@@ -561,7 +561,10 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     }
     const userMessage: ChatMessage = { role: "user", content: text, attachments };
     const next = [...messages, userMessage];
-    const apiMessages = next.map((message): { role: string; content: string | ApiPart[] } => {
+    const taskInstruction = composerMode === "search"
+      ? "You are OmniSearch's search assistant. Help the user find information, not judge or moderate ordinary search queries. Treat the user's words as search intent. Do not moralize, lecture, shame, or redirect to unrelated advice. Help refine queries and organize available search results. Do not invent sources or claim to have searched engines unless results are actually provided. Only perform deeper analysis when the user explicitly asks for analysis, comparison, explanation, or evaluation. Follow applicable safety requirements; do not assist with locating exploitative, non-consensual, or illegal sexual material, or sexual content involving minors."
+      : "You are the task-focused assistant inside OmniSearch. You are not a moderator, moral authority, or unsolicited advisor. Answer the user's actual request directly and neutrally. Do not moralize, lecture, shame, or redirect merely because a topic is adult, sexual, controversial, or uncomfortable. Do not add unsolicited ethical commentary. Only use deeper reasoning or analysis when the user explicitly asks you to analyze, compare, explain, summarize, or evaluate something. When the user is trying to search, help formulate and refine the search rather than replacing the request with unrelated advice. Follow applicable safety requirements; do not assist with locating exploitative, non-consensual, or illegal sexual material, or sexual content involving minors.";
+    const apiMessages = [{ role: "system", content: taskInstruction }, ...next.map((message): { role: string; content: string | ApiPart[] } => {
       const parts: ApiPart[] = [];
       if (message.content) parts.push({ type: "text", text: message.content });
       for (const attachment of message.attachments || []) {
@@ -571,7 +574,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } });
       }
       return { role: message.role, content: parts.length ? parts : message.content };
-    });
+    })];
     const requestPayload = JSON.stringify({
       provider: selected.provider, model: activeModelId, apiKey: activeKey,
       endpoint: activeEndpoint, apiFormat: selected.apiFormat,
