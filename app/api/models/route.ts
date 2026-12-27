@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
       const isOllama = config.kind === "ollama";
       const vision = capabilities.vision || (isGoogle && /gemini/i.test(id) && !/embedding|aqa|tts|image-generation/i.test(id));
       return {
-        id, name, provider, providerName: provider === "google" ? "Google AI Studio" : provider === "ollama" ? "Ollama · Local" : provider === "openrouter" ? "OpenRouter" : provider === "groq" ? "Groq" : "DeepSeek",
+        id, name, provider, providerName: provider === "google" ? "Google AI Studio" : provider === "ollama" ? "Ollama · Local" : provider === "openrouter" ? "OpenRouter" : provider === "groq" ? "Groq" : provider === "deepseek" ? "DeepSeek" : "Custom provider",
         category: vision ? "vision" : "text", vision,
         thinking: capabilities.thinking || (isGoogle && /gemini/i.test(id)),
         apiFormat: isGoogle ? "gemini-generate-content" : "openai-chat-completions",
