@@ -4,7 +4,7 @@ type ApiFormat = "openai-chat-completions" | "anthropic-messages" | "gemini-gene
 type ChatPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail?: "auto" | "low" | "high" } }
-  | { type: "video_url"; video_url: { url: string } };
+  | { type: "video_url"; video_url: { url: string } }\n  | { type: "file_data"; file_data: { data: string; mime_type: string; name?: string } };
 type ChatMessage = { role: "user" | "assistant" | "system"; content: string | ChatPart[] };
 
 const endpoints: Record<string, string> = {
@@ -51,6 +51,10 @@ function toGeminiParts(content: string | ChatPart[]) {
   if (typeof content === "string") return [{ text: content }];
   return content.map((part) => {
     if (part.type === "text") return { text: part.text };
+    if (part.type === "file_data") {
+      const inlineData = dataUrlParts(part.file_data.data);
+      return { inlineData: { mimeType: part.file_data.mime_type || inlineData.mimeType, data: inlineData.data } };
+    }
     const url = part.type === "image_url" ? part.image_url.url : part.video_url.url;
     if (url.startsWith("data:")) {
       const inlineData = dataUrlParts(url);
@@ -132,7 +136,7 @@ export async function POST(req: NextRequest) {
       !(typeof m.content === "string" || (Array.isArray(m.content) && m.content.every((p) =>
         p && (p.type === "text" && typeof p.text === "string" ||
         p.type === "image_url" && typeof p.image_url?.url === "string" ||
-        p.type === "video_url" && typeof p.video_url?.url === "string")
+        p.type === "video_url" && typeof p.video_url?.url === "string" ||\n        p.type === "file_data" && typeof p.file_data?.data === "string" && typeof p.file_data?.mime_type === "string")
       )))
     )) return NextResponse.json({ error: "Invalid chat messages." }, { status: 400 });
 
@@ -172,7 +176,7 @@ export async function POST(req: NextRequest) {
         ...(system.length ? { systemInstruction: { parts: system } } : {}),
         generationConfig: {
           temperature: 0.4,
-          ...(b.thinking === true ? { thinkingConfig: { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } } : {})
+          ...(b.thinking === true ? { thinkingConfig: model.startsWith("gemini-2.5") ? { thinkingBudget: ({ low: 1024, medium: 4096, high: 8192, max: 24576 } as Record<string, number>)[String(b.thinkingLevel || "high")] || 8192 } : { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } } : {})
         },
       };
     } else {
