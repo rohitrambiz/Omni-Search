@@ -90,3 +90,10 @@ For a hosted Vercel deployment, `SEARXNG_URL` must point to a reachable HTTPS Se
 - Search engine adapters that require paid API credentials remain available as optional parallel sources. SearXNG is the broad metasearch route; it is not a promise that every bookmark URL is directly queryable.
 - The AOFIRS/bookmark directory contains a mix of live search engines, metasearch instances, specialist databases and informational directories. Only actual configured adapters are queried; directory-only records remain discovery links, not fabricated API integrations.
 - Verify the deployment with multiple search terms and confirm that duplicate URLs collapse into one result with multiple source labels.
+
+
+### Free-first AI providers: NVIDIA NIM and Cloudflare Workers AI
+
+- **NVIDIA NIM** is available in the provider selector through NVIDIA's OpenAI-compatible hosted API at `https://integrate.api.nvidia.com/v1`. Add a personal NVIDIA Developer API key, then use **Discover models**. NVIDIA documents free hosted API access for development/prototyping; it is not a promise of unlimited or production-free inference.
+- **Cloudflare Workers AI** is available through the provider selector and uses the OpenAI-compatible Chat Completions API. In Manage API Keys, paste a Cloudflare API token and set the endpoint to `https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1`. **Discover models** reads the account's Workers AI model catalog and returns `@cf/` model IDs. The Workers Free plan includes 10,000 Neurons/day; some models require a paid plan, so check the model's pricing/availability before use.
+- Both providers are placed in the free-first section, before paid providers. Credentials and quotas are controlled by the providers; OmniSearch does not subsidize inference.
