@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
 
     let url = "";
     if (config.kind === "google") url = endpoint + "/models?pageSize=1000";
-    else if (config.kind === "ollama") url = endpoint + "/api/tags";
+    else if (config.kind === "ollama") url = endpoint.replace(/\/v1$/, "") + "/api/tags";
     else url = endpoint + "/models";
 
     const response = await fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(15000) });
