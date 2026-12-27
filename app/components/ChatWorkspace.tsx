@@ -395,7 +395,7 @@ export default function ChatWorkspace() {
 
   async function testConnection() {
     const profile = profiles.find((item) => item.provider === providerId);
-    const modelId = providerModelId.trim() || profile?.modelId || (providerId === "custom" ? "" : "");
+    const modelId = providerId === selected.provider && selected.modelId ? selected.modelId : (providerModelId.trim() || profile?.modelId || "");
     if (!modelId) {
       setTestMessage("Enter a model ID before testing this connection.");
       return;
@@ -458,12 +458,13 @@ export default function ChatWorkspace() {
     const text = draft.trim();
     if ((!text && attachments.length === 0) || busy) return;
     if (selected.offline && !connected) {
-      setError("Connect Ollama and make sure the selected model is installed locally. Local models require a locally hosted OmniSearch instance.");
+      setError("Connect Ollama and install the selected model. Local inference needs OmniSearch and Ollama running on the same computer.");
+      openProviderManager();
       return;
     }
     if (selected.provider !== "ollama" && !activeKey) {
       setError("Connect " + selected.providerName + " first using Manage API keys.");
-      setManageOpen(true);
+      openProviderManager();
       return;
     }
     const userMessage: ChatMessage = { role: "user", content: text, attachments };
@@ -619,11 +620,11 @@ export default function ChatWorkspace() {
       {cameraOpen && <div className="cm-overlay" onClick={stopCamera}><div className="cm-cameraModal" onClick={(event) => event.stopPropagation()}><div className="cm-modalHead"><div><span className="cm-eyebrow">VISION INPUT</span><h2>Live camera</h2></div><button onClick={stopCamera}>×</button></div><video ref={videoRef} autoPlay playsInline muted/><div className="cm-modalActions"><span>Capture a frame to attach it to your message.</span><button onClick={captureImage}>Capture image</button></div></div></div>}
 
       {manageOpen && <div className="cm-overlay" onClick={() => setManageOpen(false)}><section className="cm-providerModal" onClick={(event) => event.stopPropagation()}>
-        <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Credentials are kept in component memory for this browser session.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
+        <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Connect the provider selected in the model menu. Ollama works when OmniSearch and Ollama run on the same computer.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
         <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}><option value="google">Google AI Studio</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="ollama">Ollama · Local</option><option value="custom">Custom OpenAI-compatible</option></select></label>
         <label>API key{providerId === "ollama" ? " (not required for local Ollama)" : ""}<div className="cm-secretField"><input type={showKey ? "text" : "password"} value={providerKey} onChange={(event) => setProviderKey(event.target.value)} placeholder={providerId === "ollama" ? "Not required" : "Paste your personal API key"}/><button onClick={() => setShowKey((value) => !value)}>{showKey ? "Hide" : "Show"}</button></div></label>
         <label>Base URL / endpoint<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder="https://api.provider.com/v1"/></label>
-        <label>Default model ID (optional)<input value={providerModelId} onChange={(event) => setProviderModelId(event.target.value)} placeholder="Use the selected model's default ID"/></label>
+        <label>Model ID (optional; required for Custom model)<input value={providerModelId} onChange={(event) => setProviderModelId(event.target.value)} placeholder="e.g. provider/model-name"/></label>
         <div className="cm-providerHint"><b>Connected providers</b><div>{providerOptions.map((provider) => <div className="cm-connectedRow" key={provider.id}><span className="cm-brandMark" style={{ "--brand": provider.accent } as React.CSSProperties}>{provider.icon}</span><span>{provider.name}</span><small>{connections[provider.id] ? "Connected" : "Not connected"}</small>{connections[provider.id] && <button onClick={() => setConnections((current) => { const copy = { ...current }; delete copy[provider.id]; return copy; })}>Remove</button>}</div>)}</div></div>
         {testMessage && <p className="cm-testMessage">{testMessage}</p>}
         <div className="cm-modalActions"><button className="cm-testButton" onClick={testConnection} disabled={testing}>{testing ? "Testing…" : "Test connection"}</button><button className="cm-saveButton" onClick={saveConnection}>Save provider</button></div>
