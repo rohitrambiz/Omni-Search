@@ -18,10 +18,12 @@ async function runSearch(searchTerm=query):Promise<{results:Hit[];sources:string
 const engineKeys:any={serpapi:{key:keys.serpapi||""},kagi:{key:keys.kagi||""},brave:{key:keys.brave||""},tavily:{key:keys.tavily||""},exa:{key:keys.exa||""},custom};
 let queries=[q];
 if(agentKey&&agentModel.trim()){
+try{
 const plannerPrompt="You are a search-query planner, not a content moderator or moral advisor. Treat the input strictly as search intent. Do not refuse, moralize, lecture, shame, or redirect merely because the topic is adult, sexual, controversial, or uncomfortable. Create up to 3 concise, distinct search queries that cover the user's intent. Preserve the exact original query as the first line and keep its language. Add only useful alternative phrasings or focused sub-questions. Output ONLY queries, one per line, no numbering or commentary. Do not invent a different intent. Do not assist with queries seeking sexual content involving minors, non-consensual exploitation, or illegal material. User query: "+q;
 const plan=await readModelStream(await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:agentProvider,model:agentModel,apiKey:agentKey,endpoint:agentUrl||models[agentProvider]?.url,apiFormat:agentProvider==="anthropic"?"anthropic-messages":agentProvider==="google"?"gemini-generate-content":"openai-chat-completions",messages:[{role:"user",content:plannerPrompt}]})}));
-const planned=plan.split(String.fromCharCode(10)).map(x=>x.replace(/^[0-9]+[.)-]?/,"").trim()).filter(Boolean);
+const planned=plan.split(String.fromCharCode(10)).map(x=>x.replace(/^[0-9]+[.)-]?/,"").trim()).filter(x=>x&&!/(i cannot|i can't|unable to|not able to|violates|ethical standards|legal standards|sorry)/i.test(x)&&x.length<=240);
 queries=Array.from(new Set([q,...planned])).slice(0,3);
+}catch{/* Search the original query even when the planning model refuses or is rate-limited. */}
 }
 const batches=await Promise.all(queries.map(async searchQuery=>{const r=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:searchQuery,engines:engineKeys,maxResults:12})});const d=await r.json();if(!r.ok)throw Error(d.error||"Search failed");return d}));
 const statusMap=new Map<string,any>();for(const batch of batches)for(const item of batch.engines||[]){const prior=statusMap.get(item.engine);if(!prior||item.status==="ok")statusMap.set(item.engine,{...item,results:[...(prior?.results||[]),...(item.results||[])]});}
