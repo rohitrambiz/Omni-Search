@@ -298,3 +298,18 @@ body{background:#0b0e12;color:#e7edf2}.app{background:#0b0e12}.side{background:#
 .cm-modelTrigger{background:#172337!important;border:2px solid #64748b!important;color:#fff!important}
 .cm-modelTrigger b{color:#fff!important;font-weight:800!important}
 .cm-modelTrigger small{color:#d1dbe8!important}
+
+
+/* Compact attachment UX: hide the browser-native file control and keep one
+   removable attachment strip anchored at the lower-left of the composer. */
+.cm-hiddenFileInput{display:none!important}
+.cm-composerBottom .cm-contextTools{align-items:center}
+.cm-composerBottom .cm-pendingAttachments{
+  order:-1;flex:0 0 100%;display:flex;align-items:center;justify-content:flex-start;
+  gap:7px;flex-wrap:wrap;margin:0;padding:0 0 4px;min-width:0;
+}
+.cm-composerBottom .cm-pendingFile{max-width:min(220px,100%);margin:0}
+.cm-composerBottom .cm-contextTools{flex:1;min-width:0}
+@media(max-width:720px){
+  .cm-composerBottom .cm-pendingAttachments{flex-basis:100%}
+}
