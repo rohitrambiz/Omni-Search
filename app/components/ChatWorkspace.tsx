@@ -419,6 +419,31 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     else setDraft((current) => current + key);
   }
 
+  async function discoverModels(targetProvider: ProviderId, apiKey: string, endpoint: string) {
+    setDiscoveryBusy(true);
+    setTestMessage("Fetching the latest model list from the provider…");
+    try {
+      const response = await fetch("/api/models", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: targetProvider, apiKey, endpoint }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Model discovery failed.");
+      const option = providerOptions.find((item) => item.id === targetProvider)!;
+      const found: ModelProfile[] = (payload.models || []).map((model: any) => ({
+        id: "live:" + targetProvider + ":" + model.id, name: model.name || model.id, modelId: model.id,
+        provider: targetProvider, providerName: model.providerName || option.name,
+        category: model.vision ? "vision" : "text", apiFormat: model.apiFormat || option.format,
+        endpoint: model.endpoint || endpoint, icon: option.icon, accent: option.accent,
+        description: "Loaded directly from the provider live model catalogue.", vision: !!model.vision,
+        thinking: !!model.thinking, offline: !!model.offline, freeRoute: "LIVE PROVIDER CATALOGUE"
+      }));
+      setDiscoveredProfiles((current) => ({ ...current, [targetProvider]: found }));
+      if (!found.length) throw new Error("The provider returned no models for this API key.");
+      setConnections((current) => ({ ...current, [targetProvider]: { apiKey, endpoint, modelId: "" } }));
+      setTestMessage(found.length + " models loaded. Select a model from the model menu.");
+      setConnectionNotice(option.name + " connected · " + found.length + " models discovered.");
+      setManageOpen(false); setSelectorOpen(true);
+    } catch (error) { setTestMessage(error instanceof Error ? error.message : "Could not load models."); }
+    finally { setDiscoveryBusy(false); }
+  }
   async function testConnection() {
     const profile = profiles.find((item) => item.provider === providerId);
     const modelId = providerId === selected.provider && selected.modelId ? selected.modelId : (providerModelId.trim() || profile?.modelId || "");
