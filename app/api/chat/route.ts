@@ -170,7 +170,7 @@ export async function POST(req: NextRequest) {
       headers["anthropic-version"] = "2023-06-01";
       url = endpoint + "/messages";
       body = {
-        model, max_tokens: 4096, stream: true,
+        model, max_tokens: 512, stream: true,
         system: messages.filter((m) => m.role === "system").map((m) => typeof m.content === "string" ? m.content : "").join("\n\n"),
         messages: messages.filter((m) => m.role !== "system").map((m) => ({
           role: m.role,
@@ -196,6 +196,7 @@ export async function POST(req: NextRequest) {
         ...(system.length ? { systemInstruction: { parts: system } } : {}),
         generationConfig: {
           temperature: 0.4,
+          maxOutputTokens: 512,
           ...(typeof b.thinking === "boolean" ? { thinkingConfig: b.thinking ? { thinkingLevel: String(b.thinkingLevel || "high").toUpperCase() } : { thinkingLevel: "MINIMAL" } } : {})
         },
       };
@@ -207,7 +208,7 @@ export async function POST(req: NextRequest) {
       if (key) headers.Authorization = "Bearer " + key;
       url = endpoint + "/chat/completions";
       body = {
-        model, messages, stream: true, temperature: 0.4,
+        model, messages, stream: true, temperature: 0.4, max_tokens: 512,
         ...(typeof b.thinking === "boolean" && provider === "groq" ? { reasoning_effort: b.thinking ? String(b.thinkingLevel || "high") : "none" } : {}),
         ...(typeof b.thinking === "boolean" && provider === "ollama" ? { reasoning_effort: b.thinking ? String(b.thinkingLevel || "high") : "none" } : {}),
         ...(typeof b.thinking === "boolean" && provider === "openrouter" ? { reasoning: b.thinking ? { enabled: true, effort: String(b.thinkingLevel || "high") } : { enabled: false } } : {}),
