@@ -37,41 +37,10 @@ type ApiPart =
 
 const profiles: ModelProfile[] = [
   {
-    id: "gpt-oss-groq", name: "GPT-OSS 120B", modelId: "openai/gpt-oss-120b",
-    provider: "groq", providerName: "Groq", category: "text", apiFormat: "openai-chat-completions",
-    endpoint: "https://api.groq.com/openai/v1", icon: "◎", accent: "#f59e0b",
-    description: "General reasoning model. Free-plan access is rate-limited.",
-    thinking: true, freeRoute: "FREE API · GROQ LIMITS"
-  },
-  {
-    id: "gemini-38-flash", name: "Gemini 3.8 Flash", modelId: "gemini-3.8-flash",
-    provider: "google", providerName: "Google AI Studio", category: "vision", apiFormat: "gemini-generate-content",
+    id: "connect-google", name: "Connect a provider to load models", modelId: "",
+    provider: "google", providerName: "Google AI Studio", category: "text", apiFormat: "gemini-generate-content",
     endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff",
-    description: "Multimodal image, document and video understanding with configurable thinking.",
-    vision: true, thinking: true, videoInput: true, freeRoute: "FREE API · GOOGLE QUOTA"
-  },
-  {
-    id: "qwen38-groq", name: "Qwen 3.8 27B", modelId: "qwen/qwen3.8-27b",
-    provider: "groq", providerName: "Groq", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "https://api.groq.com/openai/v1", icon: "Q3", accent: "#e879f9",
-    description: "Vision + thinking model for image analysis, OCR and visual questions.",
-    vision: true, thinking: true, freeRoute: "FREE PLAN · RATE LIMITED"
-  },
-  {
-    id: "gemma4-26b", name: "Gemma 4 26B A4B", modelId: "google/gemma-4-26b-a4b-it:free",
-    provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "https://openrouter.ai/api/v1", icon: "G26", accent: "#67b7ff",
-    description: "Free multimodal model with image input and configurable reasoning.",
-    vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
-    downloadUrl: "https://huggingface.co/google/gemma-4-26b-a4b-it"
-  },
-  {
-    id: "gemma4-31b", name: "Gemma 4 31B", modelId: "google/gemma-4-31b-it:free",
-    provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
-    endpoint: "https://openrouter.ai/api/v1", icon: "G31", accent: "#67b7ff",
-    description: "Free hosted vision and reasoning model; larger local download.",
-    vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
-    downloadUrl: "https://huggingface.co/google/gemma-4-31b-it"
+    description: "Connect a provider and load its live model catalogue. Model IDs are fetched automatically."
   },
   {
     id: "qwen3-vl-2b", name: "Qwen3-VL 2B Thinking", modelId: "qwen3-vl:2b-thinking-q4_K_M",
@@ -100,6 +69,7 @@ const profiles: ModelProfile[] = [
     downloadUrl: "https://ollama.com/library/moondream",
     downloadCommand: "ollama run moondream"
   },
+
 
 ];
 
@@ -179,7 +149,7 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
 }
 
 export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
-  const [selectedId, setSelectedId] = useState("gpt-oss-groq");
+  const [selectedId, setSelectedId] = useState("connect-google");
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [discoveredProfiles, setDiscoveredProfiles] = useState<Partial<Record<ProviderId, ModelProfile[]>>>({});
   const [discoveryBusy, setDiscoveryBusy] = useState(false);
