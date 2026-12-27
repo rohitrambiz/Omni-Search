@@ -51,3 +51,33 @@ Model names, availability, prices and capabilities change frequently. Verify cur
 ## Credentials and production readiness
 
 The current prototype keeps API keys in client component memory and passes them to server routes for requests; refresh clears them. Never commit API keys. Before public multi-user launch, add authentication, per-user isolation, encrypted credential storage, quotas, rate limits, audit logs, SSRF-safe custom connectors, retries, caching and observability. Hosted Vercel functions cannot reach a user's localhost Ollama instance; use a reachable HTTPS endpoint or self-host alongside Ollama.
+
+
+## Unified Chat search and live model discovery
+
+- Chat is the single conversational workspace; the separate Web Search tab is removed from the Chat navigation.
+- Enable **Web search** in the composer to query every connected search adapter through `/api/search`.
+- Search adapters currently include SerpApi (Google, Bing, DuckDuckGo, Yahoo, Yandex, Baidu and Naver), Brave Search, Kagi, Tavily and Exa.
+- Results are normalized and deduplicated by canonical URL. A merged result retains the names of every engine that returned it; source links are displayed under the assistant response.
+- Search API credentials are entered in the Chat model selector's **Manage API keys** panel and remain in browser memory for the current session.
+
+### Live model catalogues
+
+Use **Manage API keys → Connect & load models**. The app requests the current model catalogue from the selected provider rather than asking the user to type model IDs.
+
+Supported catalogue sources:
+- Google AI Studio: `GET /v1beta/models`
+- Groq, DeepSeek and OpenRouter: their provider `/models` endpoints
+- Ollama: local `/api/tags`
+- Custom OpenAI-compatible endpoints: `/models`
+
+Model names and IDs are populated from provider responses. Vision and reasoning labels are inferred from provider metadata and model naming where the provider does not publish modality metadata; verify capabilities against the provider's own model documentation before relying on a classification.
+
+Official key pages are linked in the provider connection panel. Model IDs are never intended to be manually maintained in the UI; reconnect or reload the catalogue to pick up provider changes.
+
+### Search and key limitations
+
+- Only connected/configured search providers can return results; the app reports provider failures rather than inventing results.
+- A search-enabled chat request sends retrieved result titles, URLs and snippets to the selected AI model as evidence. The model is instructed to cite those source IDs.
+- Keys are session-only and are not encrypted/persisted. Add OS keychain storage for Electron or an authenticated encrypted credential vault before production.
+- Hosted Vercel cannot access local Ollama. Local Ollama model discovery and inference require a locally running OmniSearch instance.
