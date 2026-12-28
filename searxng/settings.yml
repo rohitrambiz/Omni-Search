@@ -1,6 +1,9 @@
 use_default_settings: true
 server:
-  secret_key: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+  # SearXNG reads this from the container environment. Never commit a real secret.
+  secret_key: "$SEARXNG_SECRET"
+  # This compose service binds to localhost. Enable a limiter backed by Valkey
+  # before exposing a shared/public instance.
   limiter: false
   image_proxy: true
 search:
