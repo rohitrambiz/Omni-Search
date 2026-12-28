@@ -3,10 +3,12 @@ services:
     image: searxng/searxng:latest
     container_name: omnisearch-searxng
     restart: unless-stopped
+    # Bind to loopback: this instance is intended for the local OmniSearch server.
+    # Do not expose it publicly without authentication and abuse protection.
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
     environment:
-      - SEARXNG_BASE_URL=http://localhost:8080/
-      - SEARXNG_SECRET=
+      SEARXNG_BASE_URL: http://localhost:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?Set SEARXNG_SECRET in .env before starting SearXNG}
