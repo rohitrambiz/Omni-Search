@@ -53,47 +53,31 @@ Model names, availability, prices and capabilities change frequently. Verify cur
 The current prototype keeps API keys in client component memory and passes them to server routes for requests; refresh clears them. Never commit API keys. Before public multi-user launch, add authentication, per-user isolation, encrypted credential storage, quotas, rate limits, audit logs, SSRF-safe custom connectors, retries, caching and observability. Hosted Vercel functions cannot reach a user's localhost Ollama instance; use a reachable HTTPS endpoint or self-host alongside Ollama.
 
 
-## Universal search architecture (December 2026)
+## Unified Chat search and live model discovery
 
-The main composer opens in **Universal Web Search** mode. The separate Web Search tab is removed from the visible workspace navigation; search engines are deliberately retained as backend sources. Selecting an AI model switches the same composer into AI chat mode. Search and AI chat are distinct execution paths.
+- Chat is the single conversational workspace; the separate Web Search tab is removed from the Chat navigation.
+- Enable **Web search** in the composer to query every connected search adapter through `/api/search`.
+- Search adapters currently include SerpApi (Google, Bing, DuckDuckGo, Yahoo, Yandex, Baidu and Naver), Brave Search, Kagi, Tavily and Exa.
+- Results are normalized and deduplicated by canonical URL. A merged result retains the names of every engine that returned it; source links are displayed under the assistant response.
+- Search API credentials are entered in the Chat model selector's **Manage API keys** panel and remain in browser memory for the current session.
 
-### Search aggregation
+### Live model catalogues
 
-- `data/search-engines.ts` is the internal discovery registry. It preserves the user's search-engine directory as backend/catalogue data; it is not a user-facing list of tabs.
-- `app/api/search/route.ts` fans a query out to configured direct adapters (SerpApi-backed Google/Bing/DuckDuckGo/Yahoo/Yandex/Baidu/Naver, Brave, Kagi, Tavily, Exa, custom JSON) and an optional SearXNG metasearch instance.
-- SearXNG can query the engines enabled in its own configuration. Current upstream documentation lists 262 supported engines and 80 enabled by default; the actual set depends on the deployed instance configuration.
-- Results are normalized and deduplicated across every query and adapter by canonical URL (tracking parameters and fragments removed). A duplicate becomes one result with the union of its `sources` values, so source attribution is retained instead of hiding where duplicates were found.
-- Failed adapters are reported separately; one failing source does not discard successful results.
-- Search engine names and source attribution belong on each result, not in a separate Web Search tab.
+Use **Manage API keys → Connect & load models**. The app requests the current model catalogue from the selected provider rather than asking the user to type model IDs.
 
-### Run SearXNG locally
+Supported catalogue sources:
+- Google AI Studio: `GET /v1beta/models`
+- Groq, DeepSeek and OpenRouter: their provider `/models` endpoints
+- Ollama: local `/api/tags`
+- Custom OpenAI-compatible endpoints: `/models`
 
-1. Install Docker Desktop.
-2. Change `searxng/settings.yml`'s `server.secret_key` to a long random secret.
-3. Start it with `docker compose -f docker-compose.searxng.yml up -d`.
-4. Set `SEARXNG_URL=http://127.0.0.1:8080` in the OmniSearch server environment and restart the app.
-5. Ensure JSON is enabled in `search.formats`; SearXNG returns 403 when JSON output is not enabled.
+Model names and IDs are populated from provider responses. Vision and reasoning labels are inferred from provider metadata and model naming where the provider does not publish modality metadata; verify capabilities against the provider's own model documentation before relying on a classification.
 
-For a hosted Vercel deployment, `SEARXNG_URL` must point to a reachable HTTPS SearXNG service; Vercel cannot access your desktop's localhost. Keep the SearXNG instance private or protected against abuse. Do not expose an unrestricted public metasearch endpoint.
+Official key pages are linked in the provider connection panel. Model IDs are never intended to be manually maintained in the UI; reconnect or reload the catalogue to pick up provider changes.
 
-### AI provider and model discovery
+### Search and key limitations
 
-- `data/ai-providers.ts` maintains provider homepages and official model-catalogue/API documentation links.
-- The provider manager now includes additional OpenAI-compatible providers.
-- `POST /api/models` discovers the current model IDs from providers that expose a model-list endpoint (OpenAI-compatible `/models`, Gemini `/models`, Anthropic `/v1/models`, and local Ollama `/models`). This avoids maintaining an ever-stale hardcoded list of model IDs.
-- The Chat model manager's **Discover models** action imports returned model IDs into the model selector. Capability labels are inferred conservatively from provider metadata/model naming and must be verified; model-list endpoints do not universally report vision, video or reasoning capabilities.
-- Free tiers, model availability, model capability and quotas change frequently. A provider appearing in the directory does not mean every model is free or that every model supports vision/reasoning.
-
-### Important deployment requirements
-
-- Configure `SEARXNG_URL` in the deployment environment before expecting universal search to return results.
-- Search engine adapters that require paid API credentials remain available as optional parallel sources. SearXNG is the broad metasearch route; it is not a promise that every bookmark URL is directly queryable.
-- The AOFIRS/bookmark directory contains a mix of live search engines, metasearch instances, specialist databases and informational directories. Only actual configured adapters are queried; directory-only records remain discovery links, not fabricated API integrations.
-- Verify the deployment with multiple search terms and confirm that duplicate URLs collapse into one result with multiple source labels.
-
-
-### Free-first AI providers: NVIDIA Build / NIM and Cloudflare Workers AI
-
-- **NVIDIA Build / NIM** is available in the provider selector through NVIDIA's OpenAI-compatible hosted API at `https://integrate.api.nvidia.com/v1`. Add a personal NVIDIA Developer API key, then use **Discover models**. NVIDIA documents free hosted API access for development/prototyping; it is not a promise of unlimited or production-free inference.
-- **Cloudflare Workers AI** is available through the provider selector and uses the OpenAI-compatible Chat Completions API. In Manage API Keys, paste a Cloudflare API token and set the endpoint to `https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1`. **Discover models** reads the account's Workers AI model catalog and returns `@cf/` model IDs. The Workers Free plan includes 10,000 Neurons/day; some models require a paid plan, so check the model's pricing/availability before use.
-- Both providers are placed in the free-first section, before paid providers. Credentials and quotas are controlled by the providers; OmniSearch does not subsidize inference.
+- Only connected/configured search providers can return results; the app reports provider failures rather than inventing results.
+- A search-enabled chat request sends retrieved result titles, URLs and snippets to the selected AI model as evidence. The model is instructed to cite those source IDs.
+- Keys are session-only and are not encrypted/persisted. Add OS keychain storage for Electron or an authenticated encrypted credential vault before production.
+- Hosted Vercel cannot access local Ollama. Local Ollama model discovery and inference require a locally running OmniSearch instance.
