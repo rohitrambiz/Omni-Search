@@ -154,6 +154,10 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
 }
 
 export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
+  const [composerMode, setComposerMode] = useState<"chat" | "search">("chat");
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [searchSources, setSearchSources] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState("connect-google");
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
   const [discoveredProfiles, setDiscoveredProfiles] = useState<Partial<Record<ProviderId, ModelProfile[]>>>({});
@@ -592,7 +596,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       </div>
 
       <div className="cm-conversation">
-        {searchResults.length > 0 && <div className="cm-searchResults"><div className="cm-searchSummary"><b>{searchResults.length} unique web results</b><span>{searchSources.join(" · ")}</span></div>{searchResults.map((hit, index) => <article key={hit.url + index}><small>{(hit.sources || [hit.engine]).join(" · ")}</small><a href={hit.url} target="_blank" rel="noreferrer">{hit.title}</a><p>{hit.snippet}</p><span>{new URL(hit.url).hostname}</span></article>)}</div>}
+        {searchResults.length > 0 && <div className="cm-searchResults"><div className="cm-searchSummary"><b>{searchResults.length} unique web results</b><span>{searchSources.join(" · ")}</span></div>{searchResults.map((hit, index) => <article key={hit.url + index}><small>{hit.engines.join(" · ")}</small><a href={hit.url} target="_blank" rel="noreferrer">{hit.title}</a><p>{hit.snippet}</p><span>{new URL(hit.url).hostname}</span></article>)}</div>}
         {messages.length === 0 ? (
           <div className="cm-welcome">
             <div className="cm-welcomeGlyph">✦</div>
