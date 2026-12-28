@@ -1,82 +1,70 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const providers: Record<string, { endpoint: string; website: string; kind: "openai" | "google" | "openrouter" | "ollama" }> = {
-  google: { endpoint: "https://generativelanguage.googleapis.com/v1beta", website: "https://aistudio.google.com/apikey", kind: "google" },
-  groq: { endpoint: "https://api.groq.com/openai/v1", website: "https://console.groq.com/keys", kind: "openai" },
-  deepseek: { endpoint: "https://api.deepseek.com/v1", website: "https://platform.deepseek.com/api_keys", kind: "openai" },
-  openrouter: { endpoint: "https://openrouter.ai/api/v1", website: "https://openrouter.ai/settings/keys", kind: "openrouter" },
-  ollama: { endpoint: "http://localhost:11434", website: "https://ollama.com/download", kind: "ollama" },
-  custom: { endpoint: "", website: "", kind: "openai" },
+const providerCatalog: Record<string, { endpoint: string; kind: "openai" | "gemini" | "anthropic" | "ollama" | "cloudflare" }> = {
+  openai:{endpoint:"https://api.openai.com/v1",kind:"openai"},
+  groq:{endpoint:"https://api.groq.com/openai/v1",kind:"openai"},
+  deepseek:{endpoint:"https://api.deepseek.com/v1",kind:"openai"},
+  openrouter:{endpoint:"https://openrouter.ai/api/v1",kind:"openai"},
+  cerebras:{endpoint:"https://api.cerebras.ai/v1",kind:"openai"},
+  sambanova:{endpoint:"https://api.sambanova.ai/v1",kind:"openai"},
+  together:{endpoint:"https://api.together.xyz/v1",kind:"openai"},
+  fireworks:{endpoint:"https://api.fireworks.ai/inference/v1",kind:"openai"},
+  deepinfra:{endpoint:"https://api.deepinfra.com/v1/openai",kind:"openai"},
+  novita:{endpoint:"https://api.novita.ai/v3/openai",kind:"openai"},
+  siliconflow:{endpoint:"https://api.siliconflow.com/v1",kind:"openai"},
+  alibaba:{endpoint:"https://dashscope-intl.aliyuncs.com/compatible-mode/v1",kind:"openai"},
+  mistral:{endpoint:"https://api.mistral.ai/v1",kind:"openai"},
+  xai:{endpoint:"https://api.x.ai/v1",kind:"openai"},
+  google:{endpoint:"https://generativelanguage.googleapis.com/v1beta",kind:"gemini"},
+  anthropic:{endpoint:"https://api.anthropic.com/v1",kind:"anthropic"},
+  ollama:{endpoint:"http://localhost:11434/v1",kind:"ollama"},
+  nvidia:{endpoint:"https://integrate.api.nvidia.com/v1",kind:"openai"},
+  cloudflare:{endpoint:"",kind:"cloudflare"}
 };
 
-function validEndpoint(raw: string, provider: string) {
-  const url = new URL(raw || providers[provider]?.endpoint || "");
-  const host = url.hostname.toLowerCase();
-  if (provider === "ollama") {
-    if (!["localhost", "127.0.0.1", "::1"].includes(host)) throw new Error("Ollama discovery is only allowed on localhost.");
-  } else {
-    if (url.protocol !== "https:") throw new Error("Model discovery requires an HTTPS provider endpoint.");
-    if (["localhost", "127.0.0.1", "::1"].includes(host) || host.endsWith(".local") || /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)) {
-      throw new Error("Private network endpoints are not available from hosted OmniSearch.");
-    }
-  }
-  if (url.username || url.password) throw new Error("Do not put credentials in endpoint URLs.");
-  return url.toString().replace(/\/$/, "");
+function safeBase(raw:string, local:boolean) {
+  const u=new URL(raw);
+  if(!["http:","https:"].includes(u.protocol)||u.username||u.password) throw new Error("Invalid provider endpoint.");
+  const h=u.hostname.toLowerCase();
+  if(local) { if(!["localhost","127.0.0.1","::1"].includes(h)) throw new Error("Local model discovery only supports localhost."); }
+  else if(u.protocol!=="https:"||["localhost","127.0.0.1","::1"].includes(h)||h.endsWith(".local")||/^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) throw new Error("Provider endpoint must be public HTTPS.");
+  return u.toString().replace(/\/$/,"");
 }
 
-function inferCapabilities(model: any, provider: string) {
-  const modalities = model?.architecture?.input_modalities || model?.input_modalities || model?.modalities || [];
-  const haystack = [model?.id, model?.name, model?.displayName, model?.description, model?.owned_by].filter(Boolean).join(" ").toLowerCase();
-  const vision = modalities.includes("image") || /vision|multimodal|image|\bvl\b|gemini|llava|moondream|pixtral|qwen3-vl|gemma-3/.test(haystack);
-  const thinking = /thinking|reasoning|r1|o1|o3|gpt-oss|deepseek-v3/.test(haystack) || (model?.supported_parameters || []).some((x: string) => /reasoning|thinking/.test(x));
-  return { vision, thinking };
-}
-
-export async function POST(req: NextRequest) {
+export async function POST(req:NextRequest) {
   try {
-    const body = await req.json();
-    const provider = String(body.provider || "");
-    const config = providers[provider];
-    if (!config) return NextResponse.json({ error: "Unsupported provider." }, { status: 400 });
-    const key = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
-    if (provider !== "ollama" && !key) return NextResponse.json({ error: "Enter the provider API key first." }, { status: 400 });
-    const endpoint = validEndpoint(String(body.endpoint || ""), provider);
-    const headers: Record<string, string> = { Accept: "application/json" };
-    if (provider === "google") headers["x-goog-api-key"] = key;
-    else if (provider !== "ollama") headers.Authorization = "Bearer " + key;
-
-    let url = "";
-    if (config.kind === "google") url = endpoint + "/models?pageSize=1000";
-    else if (config.kind === "ollama") url = endpoint.replace(/\/v1$/, "") + "/api/tags";
-    else url = endpoint + "/models";
-
-    const response = await fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(15000) });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const message = payload?.error?.message || payload?.error?.metadata?.raw || payload?.message || "Provider model discovery failed (" + response.status + ").";
-      return NextResponse.json({ error: String(message).slice(0, 500) }, { status: response.status });
+    const b=await req.json(), provider=String(b.provider||""), config=providerCatalog[provider];
+    if(!config) return NextResponse.json({error:"Unsupported provider for automatic model discovery."},{status:400});
+    const rawEndpoint=String(b.endpoint||config.endpoint);
+    if(provider==="cloudflare" && !/\/accounts\/[^/]+\/ai\/v1\/?$/.test(rawEndpoint)) return NextResponse.json({error:"Cloudflare endpoint must include /accounts/YOUR_ACCOUNT_ID/ai/v1."},{status:400});
+    const endpoint=safeBase(rawEndpoint,config.kind==="ollama");
+    const key=String(b.apiKey||"");
+    const headers:Record<string,string>={Accept:"application/json"};
+    let url=endpoint+"/models";
+    if(config.kind==="cloudflare") {
+      const accountMatch=/\/accounts\/([^/]+)\/ai\/v1\/?$/.exec(endpoint);
+      if(!accountMatch) return NextResponse.json({error:"Cloudflare Account ID is missing from the endpoint."},{status:400});
+      url="https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountMatch[1])+"/ai/models?per_page=100&page=1";
     }
-
-    const rawModels = config.kind === "google" ? (payload.models || [])
-      : config.kind === "ollama" ? (payload.models || [])
-      : (payload.data || payload.models || []);
-    const models = rawModels.map((model: any) => {
-      const id = String(config.kind === "google" ? model.name?.replace(/^models\//, "") : model.id || model.name || "");
-      const name = String(model.displayName || model.name || id);
-      const capabilities = inferCapabilities(model, provider);
-      const isGoogle = config.kind === "google";
-      const isOllama = config.kind === "ollama";
-      const vision = capabilities.vision || (isGoogle && /gemini/i.test(id) && !/embedding|aqa|tts|image-generation/i.test(id));
-      return {
-        id, name, provider, providerName: provider === "google" ? "Google AI Studio" : provider === "ollama" ? "Ollama · Local" : provider === "openrouter" ? "OpenRouter" : provider === "groq" ? "Groq" : provider === "deepseek" ? "DeepSeek" : "Custom provider",
-        category: vision ? "vision" : "text", vision,
-        thinking: capabilities.thinking || (isGoogle && /gemini/i.test(id)),
-        apiFormat: isGoogle ? "gemini-generate-content" : "openai-chat-completions",
-        endpoint, offline: isOllama, source: "live-provider-catalog"
-      };
-    }).filter((model: any) => model.id && (config.kind !== "google" || (rawModels.find((m: any) => (m.name || "").endsWith(model.id))?.supportedGenerationMethods || []).includes("generateContent")));
-    return NextResponse.json({ provider, models, count: models.length, source: "provider API", website: config.website });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not discover provider models." }, { status: 400 });
-  }
+    if(config.kind==="gemini") { url=endpoint+"/models"+(key?"?key="+encodeURIComponent(key):""); }
+    else if(config.kind==="anthropic") { headers["x-api-key"]=key; headers["anthropic-version"]="2023-06-01"; }
+    else if(key) headers.Authorization="Bearer "+key;
+    const response=await fetch(url,{headers,signal:AbortSignal.timeout(15000)});
+    if(!response.ok) return NextResponse.json({error:"Model discovery failed ("+response.status+"): "+(await response.text()).slice(0,400)},{status:response.status});
+    const data=await response.json();
+    const rows=config.kind==="cloudflare"
+      ? (Array.isArray(data.result)?data.result.filter((m:any)=>String(m.model_id||"").startsWith("@cf/")):[])
+      : Array.isArray(data.data)?data.data:Array.isArray(data.models)?data.models:[];
+    const models=rows.map((m:any)=>({
+      id:String(m.model_id||m.id||m.name||"").replace(/^models\//,""),
+      name:String(m.name||m.displayName||m.model_id||m.id||"").replace(/^models\//,""),
+      ownedBy:String(m.owned_by||m.publisher||m.provider||m.author||""),
+      inputModalities:m.input_modalities||m.inputModalities||m.capabilities?.input||[],
+      outputModalities:m.output_modalities||m.outputModalities||[],
+      description:String(m.description||""),
+      task:String(m.task||m.modality||""),
+      supportedGenerationMethods:m.supportedGenerationMethods||[]
+    })).filter((m:any)=>m.id);
+    return NextResponse.json({provider,models,source:config.kind==="cloudflare"?"cloudflare-account-model-catalog":"provider-model-list",count:models.length,notice:config.kind==="cloudflare"?"Workers AI includes a 10,000 Neurons/day free allocation; some catalog models require a paid plan. Check model pricing and availability before use.":provider==="nvidia"?"NVIDIA Developer Program hosted endpoints are free for prototyping and development; production use requires an applicable paid license.":undefined});
+  } catch(e) { return NextResponse.json({error:e instanceof Error?e.message:"Model discovery failed."},{status:400}); }
 }
