@@ -415,7 +415,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     finally { setDiscoveryBusy(false); }
   }
   async function testConnection() {
-    const profile = [...profiles, ...dynamicProfiles].find((item) => item.provider === providerId);
+    const profile = allProfiles.find((item) => item.provider === providerId);
     const modelId = providerId === selected.provider && selected.modelId ? selected.modelId : (providerModelId.trim() || profile?.modelId || "");
     if (!modelId) {
       setTestMessage("Enter a model ID before testing this connection.");
