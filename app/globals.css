@@ -217,3 +217,99 @@ body{background:#0b0e12;color:#e7edf2}.app{background:#0b0e12}.side{background:#
 .cm-modelChoice{border-radius:9px;padding:3px;background:#26364a}
 .cm-modelChoice>button{color:#f8fafc}
 .cm-modelChoice>a{background:#34465c;border-color:#71859b;color:#f0eaff}
+
+
+/* Accessible light model selector: high luminance contrast across the entire menu. */
+.cm-modelMenu{
+  background:#f8fafc!important;
+  color:#172033!important;
+  border:2px solid #64748b!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.55)!important;
+  opacity:1!important;
+  isolation:isolate;
+}
+.cm-modelMenuHead>b{color:#111827!important}
+.cm-modelMenuHead button,.cm-manageFull{
+  background:#e2e8f0!important;border:1px solid #94a3b8!important;
+  color:#172033!important;font-weight:700!important;
+}
+.cm-modelMenu>input{
+  background:#fff!important;color:#111827!important;
+  border:2px solid #94a3b8!important;
+}
+.cm-modelMenu>input::placeholder{color:#64748b!important}
+.cm-modelGroup{background:#f1f5f9!important;border:1px solid #cbd5e1!important;border-radius:9px!important;padding:7px!important}
+.cm-modelGroup>span{color:#475569!important;font-weight:800!important}
+.cm-modelChoice{background:#fff!important;border:1px solid #cbd5e1!important}
+.cm-modelChoice>button{
+  background:#fff!important;color:#111827!important;
+  border:0!important;border-radius:7px!important;
+}
+.cm-modelChoice>button:hover,.cm-modelChoice>button.active{
+  background:#dbeafe!important;outline:2px solid #2563eb!important;
+}
+.cm-modelChoice>button b{color:#0f172a!important;font-size:12px!important;font-weight:800!important}
+.cm-modelChoice>button small{color:#334155!important;font-size:10px!important;font-weight:600!important}
+.cm-modelChoice>button em{color:#854d0e!important;font-size:9px!important;font-weight:800!important}
+.cm-modelChoice>button strong{color:#166534!important}
+.cm-modelChoice>a{background:#e2e8f0!important;color:#1e293b!important;border-color:#94a3b8!important}
+.cm-modelGroup>button{background:#fff!important;color:#111827!important}
+.cm-modelGroup>button b{color:#0f172a!important}
+.cm-modelGroup>button small{color:#334155!important}
+.cm-modelTrigger{background:#f8fafc!important;border:2px solid #64748b!important;color:#111827!important}
+.cm-modelTrigger b{color:#0f172a!important;font-weight:800!important}
+.cm-modelTrigger small{color:#334155!important}
+
+
+/* Inverted high-contrast model selector: dark surfaces with bright, readable text. */
+.cm-modelMenu{
+  background:#101827!important;color:#f8fafc!important;
+  border:2px solid #64748b!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.65)!important;
+}
+.cm-modelMenuHead>b{color:#f8fafc!important}
+.cm-modelMenuHead button,.cm-manageFull{
+  background:#26364b!important;border:1px solid #64748b!important;
+  color:#f8fafc!important;font-weight:700!important;
+}
+.cm-modelMenu>input{
+  background:#080f1b!important;color:#fff!important;
+  border:2px solid #64748b!important;
+}
+.cm-modelMenu>input::placeholder{color:#aebdce!important}
+.cm-modelGroup{background:#172337!important;border:1px solid #34465e!important;border-radius:9px!important;padding:7px!important}
+.cm-modelGroup>span{color:#cbd5e1!important;font-weight:800!important}
+.cm-modelChoice{background:#202f45!important;border:1px solid #40536d!important}
+.cm-modelChoice>button{
+  background:#202f45!important;color:#f8fafc!important;
+  border:0!important;border-radius:7px!important;
+}
+.cm-modelChoice>button:hover,.cm-modelChoice>button.active{
+  background:#344b69!important;outline:2px solid #93c5fd!important;
+}
+.cm-modelChoice>button b{color:#fff!important;font-size:12px!important;font-weight:800!important}
+.cm-modelChoice>button small{color:#d1dbe8!important;font-size:10px!important;font-weight:600!important}
+.cm-modelChoice>button em{color:#fde68a!important;font-size:9px!important;font-weight:800!important}
+.cm-modelChoice>button strong{color:#86efac!important}
+.cm-modelChoice>a{background:#34465c!important;color:#f8fafc!important;border-color:#71859b!important}
+.cm-modelGroup>button{background:#202f45!important;color:#f8fafc!important}
+.cm-modelGroup>button b{color:#fff!important}
+.cm-modelGroup>button small{color:#d1dbe8!important}
+.cm-modelTrigger{background:#172337!important;border:2px solid #64748b!important;color:#fff!important}
+.cm-modelTrigger b{color:#fff!important;font-weight:800!important}
+.cm-modelTrigger small{color:#d1dbe8!important}
+
+
+/* Compact attachment UX: hide the browser-native file control and keep one
+   removable attachment strip anchored at the lower-left of the composer. */
+.cm-hiddenFileInput{display:none!important}
+.cm-composerBottom .cm-contextTools{align-items:center}
+.cm-composerBottom .cm-pendingAttachments{
+  order:-1;flex:0 0 100%;display:flex;align-items:center;justify-content:flex-start;
+  gap:7px;flex-wrap:wrap;margin:0;padding:0 0 4px;min-width:0;
+}
+.cm-composerBottom .cm-pendingFile{max-width:min(220px,100%);margin:0}
+.cm-composerBottom .cm-contextTools{flex:1;min-width:0}
+@media(max-width:720px){
+  .cm-composerBottom .cm-pendingAttachments{flex-basis:100%}
+}

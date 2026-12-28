@@ -224,7 +224,7 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
   }
 }
 
-export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
+export default function ChatWorkspace({ hidden = false, onSearch }: { hidden?: boolean; onSearch?: (query: string) => Promise<{ results: SearchHit[]; sources: string[] }> }) {
   const [selectedId, setSelectedId] = useState("gpt-oss-groq");
   const [dynamicProfiles, setDynamicProfiles] = useState<ModelProfile[]>([]);
   const [composerMode, setComposerMode] = useState<"search" | "chat">("search");
@@ -334,7 +334,16 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     if (rejected) setError("Some files were skipped. Supported: images up to 12 MB, text/CSV/JSON up to 512 KB, and for Gemini models PDFs up to 15 MB and video up to 20 MB.");
     try {
       const next = await Promise.all(allowed.map(readFile));
-      setAttachments((current) => [...current, ...next]);
+      setAttachments((current) => {
+        const seen = new Set(current.map((item) => `${item.name.toLowerCase()}|${item.type}|${item.size}`));
+        const unique = next.filter((item) => {
+          const key = `${item.name.toLowerCase()}|${item.type}|${item.size}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        return [...current, ...unique];
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Attachment failed.");
     }
@@ -539,7 +548,35 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
 
   async function sendChat() {
     const text = draft.trim();
-    if ((!text && attachments.length === 0) || busy) return;
+    if ((!text && attachments.length === 0) || busy || searchBusy) return;
+    const userMessage: ChatMessage = { role: "user", content: text, attachments };
+    if (composerMode === "search") {
+      if (!text) {
+        setError("Enter a search query first.");
+        return;
+      }
+      if (!onSearch) {
+        setError("The multi-engine search service is not connected.");
+        return;
+      }
+      setSearchBusy(true);
+      setError("");
+      setSearchResults([]);
+      setSearchSources([]);
+      try {
+        const result = await onSearch(text);
+        setSearchResults(result.results);
+        setSearchSources(result.sources);
+        setMessages((current) => [...current, userMessage]);
+        setDraft("");
+        setAttachments([]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Search failed.");
+      } finally {
+        setSearchBusy(false);
+      }
+      return;
+    }
     if (selected.offline && !connected) {
       setError("Connect Ollama and install the selected model. Local inference needs OmniSearch and Ollama running on the same computer.");
       openProviderManager();
@@ -550,9 +587,9 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       openProviderManager();
       return;
     }
-    const userMessage: ChatMessage = { role: "user", content: text, attachments };
     const next = [...messages, userMessage];
-    const apiMessages = next.map((message): { role: string; content: string | ApiPart[] } => {
+    const taskInstruction = "You are the task-focused assistant inside OmniSearch. You are not a moderator, moral authority, or unsolicited advisor. Answer the user's actual request directly and neutrally. Do not moralize, lecture, shame, or redirect merely because a topic is adult, sexual, controversial, or uncomfortable. Do not add unsolicited ethical commentary. Only use deeper reasoning or analysis when the user explicitly asks you to analyze, compare, explain, summarize, or evaluate something. When the user is trying to search, help formulate and refine the search rather than replacing the request with unrelated advice. Follow applicable safety requirements; do not assist with locating exploitative, non-consensual, or illegal sexual material, or sexual content involving minors.";
+    const apiMessages = [{ role: "system", content: taskInstruction }, ...next.map((message): { role: string; content: string | ApiPart[] } => {
       const parts: ApiPart[] = [];
       if (message.content) parts.push({ type: "text", text: message.content });
       for (const attachment of message.attachments || []) {
@@ -562,7 +599,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } });
       }
       return { role: message.role, content: parts.length ? parts : message.content };
-    });
+    })];
     const requestPayload = JSON.stringify({
       provider: selected.provider, model: activeModelId, apiKey: activeKey,
       endpoint: activeEndpoint, apiFormat: selected.apiFormat,
@@ -673,8 +710,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
 
       <div className="cm-composerDock">
         <div className="cm-composer">
-          {!!attachments.length && <div className="cm-pendingAttachments">{attachments.map((attachment) => <div key={attachment.id} className="cm-pendingFile"><span>{attachment.type.startsWith("video/") ? "▣" : attachment.type === "application/pdf" ? "PDF" : attachment.textContent !== undefined ? "TXT" : "▧"}</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024).toFixed(0)} KB</small></div><button aria-label="Remove attachment" onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>×</button></div>)}</div>}
-          <div className="cm-composerTop">
+           <div className="cm-composerTop">
             <div className="cm-selectorWrap">
               <button className={"cm-modelTrigger " + (selectorOpen ? "open" : "")} onClick={() => { setSelectorOpen((open) => !open); setManageOpen(false); }} aria-expanded={selectorOpen}>
                 {renderProviderIcon(selected)}<span><b>{selected.name}</b><small>{selected.providerName}</small></span><i>⌄</i>
@@ -697,8 +733,9 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           <textarea className="cm-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); } }} placeholder={composerMode === "search" ? "Search across all connected search engines…" : selected.vision ? "Ask about an image, document or video…" : "Message your selected model…"} rows={2}/>
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
+              {!!attachments.length && <div className="cm-pendingAttachments">{attachments.map((attachment) => <div key={attachment.id} className="cm-pendingFile"><span>{attachment.type.startsWith("video/") ? "▣" : attachment.type === "application/pdf" ? "PDF" : attachment.textContent !== undefined ? "TXT" : "▧"}</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024).toFixed(0)} KB</small></div><button aria-label="Remove attachment" onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}>×</button></div>)}</div>}
               {selected.vision && <>
-                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
+                <input className="cm-hiddenFileInput" ref={fileInputRef} type="file" aria-hidden="true" tabIndex={-1} accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
