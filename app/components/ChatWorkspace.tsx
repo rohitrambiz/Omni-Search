@@ -27,8 +27,8 @@ type ModelProfile = {
 };
 type Connection = { apiKey: string; endpoint: string; modelId: string };
 type Attachment = { id: string; name: string; type: string; dataUrl: string; size: number; textContent?: string };
-type SearchHit = { title: string; url: string; snippet: string; engines: string[] };
-type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string; sources?: SearchHit[] };
+type ChatMessage = { role: "user" | "assistant"; content: string; attachments?: Attachment[]; modelName?: string; modelIcon?: string; modelAccent?: string };
+type SearchHit = { title: string; url: string; snippet: string; engine: string; sources?: string[] };
 type ApiPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string; detail: "auto" } }
@@ -37,10 +37,55 @@ type ApiPart =
 
 const profiles: ModelProfile[] = [
   {
-    id: "connect-google", name: "Connect a provider to load models", modelId: "",
-    provider: "google", providerName: "Google AI Studio", category: "text", apiFormat: "gemini-generate-content",
+    id: "nvidia-nim-catalog", name: "NVIDIA Build / NIM · Choose catalog model", modelId: "",
+    provider: "nvidia", providerName: "NVIDIA Build / NIM", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900",
+    description: "Free NVIDIA Developer API access for prototyping. Discover models or paste a model ID from NVIDIA Build.",
+    freeRoute: "FREE DEV API · LIMITS APPLY"
+  },
+  {
+    id: "cloudflare-workers-ai-catalog", name: "Workers AI · Choose catalog model", modelId: "",
+    provider: "cloudflare", providerName: "Cloudflare Workers AI", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "", icon: "CF", accent: "#f38020",
+    description: "Workers Free includes 10,000 Neurons/day. Add Account ID and API token, then discover models or enter an @cf model ID.",
+    freeRoute: "FREE ALLOCATION · 10K NEURONS/DAY"
+  },
+  {
+    id: "gpt-oss-groq", name: "GPT-OSS 120B", modelId: "openai/gpt-oss-120b",
+    provider: "groq", providerName: "Groq", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "https://api.groq.com/openai/v1", icon: "◎", accent: "#f59e0b",
+    description: "General reasoning model. Free-plan access is rate-limited.",
+    thinking: true, freeRoute: "FREE API · GROQ LIMITS"
+  },
+  {
+    id: "gemini-38-flash", name: "Gemini 3.8 Flash", modelId: "gemini-3.8-flash",
+    provider: "google", providerName: "Google AI Studio", category: "vision", apiFormat: "gemini-generate-content",
     endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff",
-    description: "Connect a provider and load its live model catalogue. Model IDs are fetched automatically."
+    description: "Multimodal image, document and video understanding with configurable thinking.",
+    vision: true, thinking: true, videoInput: true, freeRoute: "FREE API · GOOGLE QUOTA"
+  },
+  {
+    id: "qwen38-groq", name: "Qwen 3.8 27B", modelId: "qwen/qwen3.8-27b",
+    provider: "groq", providerName: "Groq", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "https://api.groq.com/openai/v1", icon: "Q3", accent: "#e879f9",
+    description: "Vision + thinking model for image analysis, OCR and visual questions.",
+    vision: true, thinking: true, freeRoute: "FREE PLAN · RATE LIMITED"
+  },
+  {
+    id: "gemma4-26b", name: "Gemma 4 26B A4B", modelId: "google/gemma-4-26b-a4b-it:free",
+    provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "https://openrouter.ai/api/v1", icon: "G26", accent: "#67b7ff",
+    description: "Free multimodal model with image input and configurable reasoning.",
+    vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
+    downloadUrl: "https://huggingface.co/google/gemma-4-26b-a4b-it"
+  },
+  {
+    id: "gemma4-31b", name: "Gemma 4 31B", modelId: "google/gemma-4-31b-it:free",
+    provider: "openrouter", providerName: "OpenRouter · Google", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "https://openrouter.ai/api/v1", icon: "G31", accent: "#67b7ff",
+    description: "Free hosted vision and reasoning model; larger local download.",
+    vision: true, thinking: true, freeRoute: "FREE API · OPENROUTER",
+    downloadUrl: "https://huggingface.co/google/gemma-4-31b-it"
   },
   {
     id: "qwen3-vl-2b", name: "Qwen3-VL 2B Thinking", modelId: "qwen3-vl:2b-thinking-q4_K_M",
@@ -69,17 +114,43 @@ const profiles: ModelProfile[] = [
     downloadUrl: "https://ollama.com/library/moondream",
     downloadCommand: "ollama run moondream"
   },
-
-
+  {
+    id: "custom-model", name: "Custom model", modelId: "",
+    provider: "custom", providerName: "Custom OpenAI-compatible", category: "text", apiFormat: "openai-chat-completions",
+    endpoint: "", icon: "+", accent: "#a99aff",
+    description: "Connect a compatible endpoint and enter its model ID in Manage API Keys.",
+    freeRoute: "CUSTOM PROVIDER"
+  },
+  {
+    id: "custom-vision-model", name: "Custom vision model", modelId: "",
+    provider: "custom", providerName: "Custom OpenAI-compatible", category: "vision", apiFormat: "openai-chat-completions",
+    endpoint: "", icon: "◈", accent: "#a99aff",
+    description: "Connect a compatible vision endpoint that accepts image_url content.",
+    vision: true, freeRoute: "CUSTOM PROVIDER"
+  },
 ];
 
-const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat; website: string }[] = [
-  { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content", website: "https://aistudio.google.com/apikey" },
-  { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b", format: "openai-chat-completions", website: "https://console.groq.com/keys" },
-  { id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff", format: "openai-chat-completions", website: "https://platform.deepseek.com/api_keys" },
-  { id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", icon: "O", accent: "#d1a0ff", format: "openai-chat-completions", website: "https://openrouter.ai/settings/keys" },
-  { id: "ollama", name: "Ollama · Local", endpoint: "http://localhost:11434/v1", icon: "⬡", accent: "#61c9ae", format: "openai-chat-completions", website: "https://ollama.com/download" },
-  { id: "custom", name: "Custom OpenAI-compatible", endpoint: "", icon: "+", accent: "#a99aff", format: "openai-chat-completions", website: "https://platform.openai.com/api-keys" },
+const providerOptions: { id: ProviderId; name: string; endpoint: string; icon: string; accent: string; format: ApiFormat }[] = [
+  { id: "google", name: "Google AI Studio", endpoint: "https://generativelanguage.googleapis.com/v1beta", icon: "✦", accent: "#8b8cff", format: "gemini-generate-content" },
+  { id: "nvidia", name: "NVIDIA Build / NIM", endpoint: "https://integrate.api.nvidia.com/v1", icon: "N", accent: "#76b900", format: "openai-chat-completions" },
+  { id: "cloudflare", name: "Cloudflare Workers AI", endpoint: "", icon: "CF", accent: "#f38020", format: "openai-chat-completions" },
+  { id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1", icon: "◎", accent: "#74aa9c", format: "openai-chat-completions" },
+  { id: "anthropic", name: "Anthropic", endpoint: "https://api.anthropic.com/v1", icon: "A", accent: "#d97757", format: "anthropic-messages" },
+  { id: "cerebras", name: "Cerebras", endpoint: "https://api.cerebras.ai/v1", icon: "C", accent: "#f59e0b", format: "openai-chat-completions" },
+  { id: "sambanova", name: "SambaNova", endpoint: "https://api.sambanova.ai/v1", icon: "S", accent: "#e879f9", format: "openai-chat-completions" },
+  { id: "together", name: "Together AI", endpoint: "https://api.together.xyz/v1", icon: "T", accent: "#61c9ae", format: "openai-chat-completions" },
+  { id: "fireworks", name: "Fireworks AI", endpoint: "https://api.fireworks.ai/inference/v1", icon: "F", accent: "#fb7185", format: "openai-chat-completions" },
+  { id: "deepinfra", name: "DeepInfra", endpoint: "https://api.deepinfra.com/v1/openai", icon: "D", accent: "#60a5fa", format: "openai-chat-completions" },
+  { id: "novita", name: "Novita AI", endpoint: "https://api.novita.ai/v3/openai", icon: "N", accent: "#a78bfa", format: "openai-chat-completions" },
+  { id: "siliconflow", name: "SiliconFlow", endpoint: "https://api.siliconflow.com/v1", icon: "SF", accent: "#38bdf8", format: "openai-chat-completions" },
+  { id: "alibaba", name: "Alibaba Model Studio", endpoint: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", icon: "阿", accent: "#fb923c", format: "openai-chat-completions" },
+  { id: "mistral", name: "Mistral", endpoint: "https://api.mistral.ai/v1", icon: "M", accent: "#f97316", format: "openai-chat-completions" },
+  { id: "xai", name: "xAI", endpoint: "https://api.x.ai/v1", icon: "X", accent: "#e5e7eb", format: "openai-chat-completions" },
+  { id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", icon: "G", accent: "#f59e0b", format: "openai-chat-completions" },
+  { id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", icon: "D", accent: "#4b9bff", format: "openai-chat-completions" },
+  { id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", icon: "O", accent: "#d1a0ff", format: "openai-chat-completions" },
+  { id: "ollama", name: "Ollama · Local", endpoint: "http://localhost:11434/v1", icon: "⬡", accent: "#61c9ae", format: "openai-chat-completions" },
+  { id: "custom", name: "Custom OpenAI-compatible", endpoint: "", icon: "+", accent: "#a99aff", format: "openai-chat-completions" },
 ];
 
 // Free hosted tiers and local inference are intentionally shown before paid providers.
@@ -154,16 +225,13 @@ async function extractVideoFrames(blob: Blob): Promise<Attachment[]> {
 }
 
 export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) {
-  const [composerMode, setComposerMode] = useState<"chat" | "search">("chat");
-  const [searchBusy, setSearchBusy] = useState(false);
+  const [selectedId, setSelectedId] = useState("gpt-oss-groq");
+  const [dynamicProfiles, setDynamicProfiles] = useState<ModelProfile[]>([]);
+  const [composerMode, setComposerMode] = useState<"search" | "chat">("search");
   const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
   const [searchSources, setSearchSources] = useState<string[]>([]);
-  const [selectedId, setSelectedId] = useState("connect-google");
+  const [searchBusy, setSearchBusy] = useState(false);
   const [connections, setConnections] = useState<Partial<Record<ProviderId, Connection>>>({});
-  const [discoveredProfiles, setDiscoveredProfiles] = useState<Partial<Record<ProviderId, ModelProfile[]>>>({});
-  const [discoveryBusy, setDiscoveryBusy] = useState(false);
-  const [searchKeys, setSearchKeys] = useState({ serpapi: "", brave: "", kagi: "", tavily: "", exa: "" });
-  const [webSearchEnabled, setWebSearchEnabled] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -195,16 +263,15 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
   const bottomRef = useRef<HTMLDivElement>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const allProfiles = useMemo(() => [...profiles, ...Object.values(discoveredProfiles).flatMap((items) => items || [])], [discoveredProfiles]);
-  const selected = allProfiles.find((profile) => profile.id === selectedId) || profiles[0];
+  const selected = [...profiles, ...dynamicProfiles].find((profile) => profile.id === selectedId) || profiles[0];
   const connected = connections[selected.provider];
   const activeModelId = selected.modelId || connected?.modelId || "";
   const activeEndpoint = connected?.endpoint || selected.endpoint;
   const activeKey = connected?.apiKey || "";
-  const filteredProfiles = useMemo(() => allProfiles.filter((profile) => {
+  const filteredProfiles = useMemo(() => [...profiles, ...dynamicProfiles].filter((profile) => {
     const query = selectorQuery.trim().toLowerCase();
     return !query || [profile.name, profile.providerName, profile.modelId, profile.description].some((value) => value.toLowerCase().includes(query));
-  }), [selectorQuery, allProfiles]);
+  }), [selectorQuery, dynamicProfiles]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -389,33 +456,24 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     else setDraft((current) => current + key);
   }
 
-  async function discoverModels(targetProvider: ProviderId, apiKey: string, endpoint: string) {
-    setDiscoveryBusy(true);
-    setTestMessage("Fetching the latest model list from the provider…");
+  async function discoverProviderModels() {
+    setTesting(true); setTestMessage("Discovering models from provider…");
     try {
-      const response = await fetch("/api/models", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: targetProvider, apiKey, endpoint }) });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Model discovery failed.");
-      const option = providerOptions.find((item) => item.id === targetProvider)!;
-      const found: ModelProfile[] = (payload.models || []).map((model: any) => ({
-        id: "live:" + targetProvider + ":" + model.id, name: model.name || model.id, modelId: model.id,
-        provider: targetProvider, providerName: model.providerName || option.name,
-        category: model.vision ? "vision" : "text", apiFormat: model.apiFormat || option.format,
-        endpoint: model.endpoint || endpoint, icon: option.icon, accent: option.accent,
-        description: "Loaded directly from the provider live model catalogue.", vision: !!model.vision,
-        thinking: !!model.thinking, offline: !!model.offline, freeRoute: "LIVE PROVIDER CATALOGUE"
-      }));
-      setDiscoveredProfiles((current) => ({ ...current, [targetProvider]: found }));
-      if (!found.length) throw new Error("The provider returned no models for this API key.");
-      setConnections((current) => ({ ...current, [targetProvider]: { apiKey, endpoint, modelId: "" } }));
-      setTestMessage(found.length + " models loaded. Select a model from the model menu.");
-      setConnectionNotice(option.name + " connected · " + found.length + " models discovered.");
-      setManageOpen(false); setSelectorOpen(true);
-    } catch (error) { setTestMessage(error instanceof Error ? error.message : "Could not load models."); }
-    finally { setDiscoveryBusy(false); }
+      const response = await fetch("/api/models", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider:providerId,endpoint:providerEndpoint,apiKey:providerKey}) });
+      const data = await response.json(); if(!response.ok) throw new Error(data.error || "Model discovery failed.");
+      const mapped: ModelProfile[] = (data.models || []).map((model:any) => {
+        const modalities = Array.isArray(model.inputModalities) ? model.inputModalities.map((x:any)=>String(x).toLowerCase()) : [];
+        const vision = modalities.some((x:string)=>x.includes("image")) || /vision|vl|multimodal/i.test(model.id+" "+model.name);
+        const provider = providerOptions.find((x)=>x.id===providerId);
+        return {id:"discovered-"+providerId+"-"+model.id,name:model.name||model.id,modelId:model.id,provider:providerId,providerName:provider?.name||providerId,category:vision?"vision":"text",apiFormat:provider?.format||"openai-chat-completions",endpoint:providerEndpoint,icon:provider?.icon||"AI",accent:provider?.accent||"#8b8cff",description: model.description || model.task || "Discovered from the provider model catalogue. Verify image and reasoning capabilities in provider documentation.",vision,freeRoute:providerId==="nvidia"?"FREE DEV API · NVIDIA LIMITS":providerId==="cloudflare"?"FREE ALLOCATION · 10K NEURONS/DAY":undefined};
+      });
+      setDynamicProfiles(current=>[...current.filter(x=>x.provider!==providerId),...mapped]);
+      setTestMessage("Discovered "+mapped.length+" models. Provider model IDs were fetched automatically."+(data.notice?" "+data.notice:""));
+    } catch(e) { setTestMessage(e instanceof Error?e.message:"Model discovery failed."); } finally { setTesting(false); }
   }
+
   async function testConnection() {
-    const profile = allProfiles.find((item) => item.provider === providerId);
+    const profile = [...profiles, ...dynamicProfiles].find((item) => item.provider === providerId);
     const modelId = providerId === selected.provider && selected.modelId ? selected.modelId : (providerModelId.trim() || profile?.modelId || "");
     if (!modelId) {
       setTestMessage("Enter a model ID before testing this connection.");
@@ -474,7 +532,9 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         modelId: providerModelId.trim()
       }
     }));
-    void discoverModels(providerId, providerKey.trim(), providerEndpoint.trim() || providerOptions.find((p) => p.id === providerId)?.endpoint || "");
+    setConnectionNotice("Provider connection saved for this browser session.");
+    setManageOpen(false);
+    setTestMessage("");
   }
 
   async function sendChat() {
@@ -482,94 +542,74 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
     if ((!text && attachments.length === 0) || busy) return;
     if (selected.offline && !connected) {
       setError("Connect Ollama and install the selected model. Local inference needs OmniSearch and Ollama running on the same computer.");
-      openProviderManager(); return;
+      openProviderManager();
+      return;
     }
     if (selected.provider !== "ollama" && !activeKey) {
       setError("Connect " + selected.providerName + " first using Manage API keys.");
-      openProviderManager(); return;
+      openProviderManager();
+      return;
     }
     const userMessage: ChatMessage = { role: "user", content: text, attachments };
     const next = [...messages, userMessage];
-    setMessages(next); setDraft(""); setAttachments([]); setBusy(true); setError("");
+    const apiMessages = next.map((message): { role: string; content: string | ApiPart[] } => {
+      const parts: ApiPart[] = [];
+      if (message.content) parts.push({ type: "text", text: message.content });
+      for (const attachment of message.attachments || []) {
+        if (attachment.textContent !== undefined) parts.push({ type: "text", text: "Attached text file: " + attachment.name + "\n" + attachment.textContent });
+        else if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
+        else if (attachment.type.startsWith("video/")) parts.push({ type: "video_url", video_url: { url: attachment.dataUrl } });
+        else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } });
+      }
+      return { role: message.role, content: parts.length ? parts : message.content };
+    });
+    const requestPayload = JSON.stringify({
+      provider: selected.provider, model: activeModelId, apiKey: activeKey,
+      endpoint: activeEndpoint, apiFormat: selected.apiFormat,
+      thinking: selected.thinkingMode === "always" || (thinking && !!selected.thinking),
+      thinkingLevel, messages: apiMessages
+    });
+    // Vercel serverless requests have a small body limit; reject oversized base64 attachments before sending.
+    if (requestPayload.length > 4_000_000) {
+      setError("These attachments and conversation history exceed the hosted request limit. Remove some files or start a new chat, then try again.");
+      return;
+    }
+    setMessages(next);
+    setDraft("");
+    setAttachments([]);
+    setBusy(true);
+    setError("");
     try {
-      let sources: SearchHit[] = [];
-      let searchNote = "";
-      const hasSearchKeys = Object.values(searchKeys).some((key) => key.trim());
-      if (webSearchEnabled && text && hasSearchKeys) {
-        setConnectionNotice("Searching connected engines and removing duplicate pages…");
-        const response = await fetch("/api/search", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: text, engines: {
-            serpapi: { key: searchKeys.serpapi }, brave: { key: searchKeys.brave },
-            kagi: { key: searchKeys.kagi }, tavily: { key: searchKeys.tavily }, exa: { key: searchKeys.exa }
-          }, maxResults: 10 })
-        });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "Web search failed.");
-        const unique = new Map<string, SearchHit>();
-        for (const engine of payload.engines || []) for (const hit of engine.results || []) {
-          try {
-            const url = new URL(hit.url);
-            url.hash = "";
-            url.searchParams.sort();
-            ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach((key) => url.searchParams.delete(key));
-            const canonical = url.hostname.toLowerCase().replace(/^www\./, "") + url.pathname.replace(/\/$/, "") + url.search;
-            const prior = unique.get(canonical);
-            if (!prior) unique.set(canonical, { title: hit.title, url: hit.url, snippet: hit.snippet || "", engines: [hit.engine] });
-            else {
-              if (hit.snippet && hit.snippet.length > prior.snippet.length) prior.snippet = hit.snippet;
-              if (!prior.engines.includes(hit.engine)) prior.engines.push(hit.engine);
-            }
-          } catch { /* Skip malformed result URLs. */ }
-        }
-        sources = Array.from(unique.values()).slice(0, 24);
-        const successful = (payload.engines || []).filter((engine: any) => engine.status === "ok").map((engine: any) => engine.engine);
-        searchNote = sources.length
-          ? "WEB SEARCH EVIDENCE (deduplicated; preserve these exact source IDs in citations):\n" + sources.map((hit, index) => "[" + (index + 1) + "] " + hit.title + "\nURL: " + hit.url + "\nFound by: " + hit.engines.join(", ") + "\nExtract: " + hit.snippet).join("\n\n") + "\n\nCite factual claims using [1], [2], etc. Do not invent sources. Mention which search engines found a result when useful."
-          : "Web search ran, but no results were returned. Do not claim you searched successfully.";
-        setConnectionNotice(successful.length + " search sources checked · " + sources.length + " unique pages.");
-      } else if (webSearchEnabled && text && !hasSearchKeys) {
-        searchNote = "No web search API keys are connected. Answer from model knowledge and do not claim to have searched the web.";
-      }
-      const apiMessages: { role: string; content: string | ApiPart[] }[] = [];
-      if (searchNote) apiMessages.push({ role: "system", content: "You are OmniSearch. Answer accurately. Separate sourced facts from uncertainty. Cite search evidence with numbered references.\n\n" + searchNote });
-      for (const message of next) {
-        const parts: ApiPart[] = [];
-        if (message.content) parts.push({ type: "text", text: message.content });
-        for (const attachment of message.attachments || []) {
-          if (attachment.textContent !== undefined) parts.push({ type: "text", text: "Attached text file: " + attachment.name + "\n" + attachment.textContent });
-          else if (attachment.type.startsWith("image/")) parts.push({ type: "image_url", image_url: { url: attachment.dataUrl, detail: "auto" } });
-          else if (attachment.type.startsWith("video/")) parts.push({ type: "video_url", video_url: { url: attachment.dataUrl } });
-          else if (attachment.type === "application/pdf") parts.push({ type: "file_data", file_data: { data: attachment.dataUrl, mime_type: "application/pdf", name: attachment.name } });
-        }
-        apiMessages.push({ role: message.role, content: parts.length ? parts : message.content });
-      }
-      const requestPayload = JSON.stringify({
-        provider: selected.provider, model: activeModelId, apiKey: activeKey,
-        endpoint: activeEndpoint, apiFormat: selected.apiFormat,
-        thinking: selected.thinkingMode === "always" || (thinking && !!selected.thinking),
-        thinkingLevel, messages: apiMessages
+      const response = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: requestPayload
       });
-      if (requestPayload.length > 4_000_000) throw new Error("These attachments and conversation history exceed the hosted request limit. Remove some files or start a new chat.");
-      let answer = "";
-      const assistantMessage = () => ({
-        role: "assistant" as const, content: answer, modelName: selected.name,
-        modelIcon: selected.icon, modelAccent: selected.accent, sources
-      });
-      setMessages([...next, assistantMessage()]);
-      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: requestPayload });
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({}));
         throw new Error(body.error || "Chat request failed.");
       }
-      const reader = response.body.getReader(), decoder = new TextDecoder();
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let answer = "";
       let eventBuffer = "";
+      const assistantMessage = () => ({
+        role: "assistant" as const,
+        content: answer,
+        modelName: selected.name,
+        modelIcon: selected.icon,
+        modelAccent: selected.accent
+      });
+      setMessages([...next, assistantMessage()]);
       const processFrame = (frame: string) => {
         for (const line of frame.split(/\r?\n/)) {
           if (!line.startsWith("data:")) continue;
           const raw = line.slice(5).trim();
           if (!raw || raw === "[DONE]") continue;
-          try { answer += JSON.parse(raw).choices?.[0]?.delta?.content || ""; setMessages([...next, assistantMessage()]); } catch { /* Ignore malformed frames. */ }
+          try {
+            const parsed = JSON.parse(raw);
+            answer += parsed.choices?.[0]?.delta?.content || "";
+            setMessages([...next, assistantMessage()]);
+          } catch { /* Ignore malformed or non-JSON provider frames. */ }
         }
       };
       while (true) {
@@ -578,10 +618,16 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         const frames = eventBuffer.split(/\r?\n\r?\n/);
         eventBuffer = frames.pop() || "";
         frames.forEach(processFrame);
-        if (done) { if (eventBuffer.trim()) processFrame(eventBuffer); break; }
+        if (done) {
+          if (eventBuffer.trim()) processFrame(eventBuffer);
+          break;
+        }
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "Chat failed."); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Chat failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function renderProviderIcon(profile: Pick<ModelProfile, "icon" | "accent">) {
@@ -596,7 +642,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
       </div>
 
       <div className="cm-conversation">
-        {searchResults.length > 0 && <div className="cm-searchResults"><div className="cm-searchSummary"><b>{searchResults.length} unique web results</b><span>{searchSources.join(" · ")}</span></div>{searchResults.map((hit, index) => <article key={hit.url + index}><small>{hit.engines.join(" · ")}</small><a href={hit.url} target="_blank" rel="noreferrer">{hit.title}</a><p>{hit.snippet}</p><span>{new URL(hit.url).hostname}</span></article>)}</div>}
+        {searchResults.length > 0 && <div className="cm-searchResults"><div className="cm-searchSummary"><b>{searchResults.length} unique web results</b><span>{searchSources.join(" · ")}</span></div>{searchResults.map((hit, index) => <article key={hit.url + index}><small>{(hit.sources || [hit.engine]).join(" · ")}</small><a href={hit.url} target="_blank" rel="noreferrer">{hit.title}</a><p>{hit.snippet}</p><span>{new URL(hit.url).hostname}</span></article>)}</div>}
         {messages.length === 0 ? (
           <div className="cm-welcome">
             <div className="cm-welcomeGlyph">✦</div>
@@ -614,7 +660,7 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
               <article className={"cm-message " + message.role} key={index}>
                 <div className="cm-messageAvatar" style={message.role === "assistant" && message.modelAccent ? { borderColor: message.modelAccent, color: message.modelAccent } : undefined}>{message.role === "user" ? "Y" : (message.modelIcon || selected.icon)}</div>
                 <div className="cm-messageBody"><div className="cm-messageMeta"><b>{message.role === "user" ? "You" : (message.modelName || selected.name)}</b><span>{message.role === "user" ? "YOUR MESSAGE" : "MODEL RESPONSE"}</span></div>
-                  {message.content && <p>{message.content}</p>}{!!message.sources?.length && <div className="cm-messageSources"><b>Sources · {message.sources.length} unique pages</b>{message.sources.map((source, sourceIndex) => <a key={source.url} href={source.url} target="_blank" rel="noreferrer"><span>[{sourceIndex + 1}]</span><strong>{source.title}</strong><small>Found by {source.engines.join(", ")}</small></a>)}</div>}
+                  {message.content && <p>{message.content}</p>}
                   {!!message.attachments?.length && <div className="cm-attachmentPreview">{message.attachments.map((attachment) => attachment.type.startsWith("image/") ? <figure key={attachment.id}><img src={attachment.dataUrl} alt={attachment.name}/><figcaption>{attachment.name}</figcaption></figure> : attachment.type.startsWith("video/") ? <figure key={attachment.id}><video src={attachment.dataUrl} controls/><figcaption>{attachment.name}</figcaption></figure> : <figure key={attachment.id}><div className="cm-documentPreview">{attachment.type === "application/pdf" ? "PDF" : "TXT"}</div><figcaption>{attachment.name}</figcaption></figure>)}</div>}
                 </div>
               </article>
@@ -652,13 +698,13 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
           <div className="cm-composerBottom">
             <div className="cm-contextTools">
               {selected.vision && <>
-                <input className="cm-hiddenFileInput" ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
+                <input ref={fileInputRef} type="file" accept={selected.videoInput ? "image/*,video/*,.pdf,.txt,.md,.csv,.json,.xml" : selected.apiFormat === "gemini-generate-content" ? "image/*,.pdf,.txt,.md,.csv,.json,.xml" : "image/*,.txt,.md,.csv,.json,.xml"} multiple onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }}/>
                 <button onClick={() => fileInputRef.current?.click()} title="Attach images and supported files"><span>＋</span> Attach</button>
                 <button onClick={openCamera} title="Open live camera"><span>◉</span> Camera</button>
                 {<button className={recording ? "recording" : ""} onClick={toggleRecording} title={recording ? "Stop recording" : "Record up to 15 seconds; sampled frames are attached"}><span>●</span>{recording ? "Stop" : "Record"}</button>}
               </>}
-              <button className={"cm-webSearchToggle " + (webSearchEnabled ? "enabled" : "")} onClick={() => setWebSearchEnabled((value) => !value)} title="Search connected engines and cite results"><span>⌕</span> Web search {webSearchEnabled ? "On" : "Off"}</button>{selected.thinking && selected.thinkingMode !== "always" && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}{selected.thinkingMode === "always" && <span className="cm-thinkAlways">✧ Think · Always on</span>}
-              {thinking && selected.thinking && selected.thinkingMode !== "always" && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
+              {composerMode === "chat" && selected.thinking && selected.thinkingMode !== "always" && <button className={"cm-thinkToggle " + (thinking ? "enabled" : "")} onClick={() => setThinking((value) => !value)} title="Toggle model reasoning"><span>✧</span> Think {thinking ? "On" : "Off"}</button>}{composerMode === "chat" && selected.thinkingMode === "always" && <span className="cm-thinkAlways">✧ Think · Always on</span>}
+              {composerMode === "chat" && thinking && selected.thinking && selected.thinkingMode !== "always" && <select className="cm-thinkingLevel" value={thinkingLevel} onChange={(event) => setThinkingLevel(event.target.value)} aria-label="Thinking level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>}
             </div>
             <div className="cm-alwaysTools">
               <button className={"cm-toolIcon " + (keyboardOpen ? "active" : "")} onClick={() => setKeyboardOpen((value) => !value)} title="Open floating keyboard" aria-label="Toggle floating keyboard">⌨</button>
@@ -684,18 +730,11 @@ export default function ChatWorkspace({ hidden = false }: { hidden?: boolean }) 
         <div className="cm-modalHead"><div><span className="cm-eyebrow">PROVIDER CONNECTIONS</span><h2>Manage API keys</h2><p>Free-first provider list: Google AI Studio, Groq, OpenRouter free routes, NVIDIA Build / NIM developer endpoints, Cloudflare Workers AI free allocation and local Ollama appear first. Free hosted access requires provider credentials and has limits; Cloudflare includes 10,000 Neurons/day, and some models require a paid plan. NVIDIA developer endpoints are for prototyping/testing, not production. Paid providers remain optional. Ollama works when OmniSearch and Ollama run on the same computer.</p></div><button onClick={() => setManageOpen(false)}>×</button></div>
         <label>Provider<select value={providerId} onChange={(event) => { const next = event.target.value as ProviderId; setProviderId(next); setProviderEndpoint(providerOptions.find((item) => item.id === next)?.endpoint || ""); setProviderKey(connections[next]?.apiKey || ""); setProviderModelId(connections[next]?.modelId || ""); setTestMessage(""); }}>{orderedProviderOptions.map((provider) => <option key={provider.id} value={provider.id}>{provider.id === "nvidia" ? "FREE DEV TIER · " : provider.id === "cloudflare" ? "FREE DAILY ALLOCATION · " : freeProviderIds.has(provider.id) ? "FREE TIER / LOCAL · " : "PAID / OTHER · "}{provider.name}</option>)}</select></label>
         <label>API key{providerId === "ollama" ? " (not required for local Ollama)" : ""}<div className="cm-secretField"><input type={showKey ? "text" : "password"} value={providerKey} onChange={(event) => setProviderKey(event.target.value)} placeholder={providerId === "ollama" ? "Not required" : "Paste your personal API key"}/><button onClick={() => setShowKey((value) => !value)}>{showKey ? "Hide" : "Show"}</button></div></label>
-        <label>Base URL / endpoint<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder="https://api.provider.com/v1"/></label>
-        <div className="cm-providerHint"><b>No manual model IDs needed</b><p>Connect your provider and OmniSearch will fetch its current model catalogue. Refresh it to discover new or retired models.</p></div><div className="cm-providerLinks"><span>GET AN API KEY</span><a href={providerOptions.find((item) => item.id === providerId)?.website} target="_blank" rel="noreferrer">Open {providerOptions.find((item) => item.id === providerId)?.name} API keys ↗</a></div><div className="cm-modalActions"><button className="cm-saveButton" onClick={() => void discoverModels(providerId, providerKey.trim(), providerEndpoint.trim() || providerOptions.find((p) => p.id === providerId)?.endpoint || "")} disabled={discoveryBusy}>{discoveryBusy ? "Loading models…" : "Connect & load models"}</button></div>
-        <div className="cm-searchKeys">
-          <b>WEB SEARCH SOURCES</b><small>Connect search APIs here. The selected AI model queries every configured source, merges duplicate pages and preserves source names.</small>
-          <label>SerpApi · Google, Bing, DuckDuckGo, Yahoo, Yandex, Baidu, Naver<input type="password" value={searchKeys.serpapi} onChange={(event) => setSearchKeys((current) => ({ ...current, serpapi: event.target.value }))} placeholder="SerpApi key"/></label><a href="https://serpapi.com/manage-api-key" target="_blank" rel="noreferrer">Get SerpApi key ↗</a>
-          <label>Brave Search<input type="password" value={searchKeys.brave} onChange={(event) => setSearchKeys((current) => ({ ...current, brave: event.target.value }))} placeholder="Brave Search API key"/></label><a href="https://brave.com/search/api/" target="_blank" rel="noreferrer">Get Brave API key ↗</a>
-          <label>Kagi Search<input type="password" value={searchKeys.kagi} onChange={(event) => setSearchKeys((current) => ({ ...current, kagi: event.target.value }))} placeholder="Kagi API token"/></label><a href="https://kagi.com/settings?p=api" target="_blank" rel="noreferrer">Get Kagi API token ↗</a>
-          <label>Tavily<input type="password" value={searchKeys.tavily} onChange={(event) => setSearchKeys((current) => ({ ...current, tavily: event.target.value }))} placeholder="Tavily API key"/></label><a href="https://app.tavily.com/" target="_blank" rel="noreferrer">Get Tavily API key ↗</a>
-          <label>Exa<input type="password" value={searchKeys.exa} onChange={(event) => setSearchKeys((current) => ({ ...current, exa: event.target.value }))} placeholder="Exa API key"/></label><a href="https://dashboard.exa.ai/api-keys" target="_blank" rel="noreferrer">Get Exa API key ↗</a>
-        </div>        <div className="cm-providerHint"><b>Connected providers</b><div>{providerOptions.map((provider) => <div className="cm-connectedRow" key={provider.id}><span className="cm-brandMark" style={{ "--brand": provider.accent } as React.CSSProperties}>{provider.icon}</span><span>{provider.name}</span><small>{connections[provider.id] ? "Connected" : "Not connected"}</small>{connections[provider.id] && <button onClick={() => setConnections((current) => { const copy = { ...current }; delete copy[provider.id]; return copy; })}>Remove</button>}</div>)}</div></div>
+        <label>{providerId === "cloudflare" ? "Workers AI endpoint (include your Cloudflare Account ID)" : "Base URL / endpoint"}<input value={providerEndpoint} onChange={(event) => setProviderEndpoint(event.target.value)} placeholder={providerId === "cloudflare" ? "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1" : "https://api.provider.com/v1"}/></label>
+        <label>Model ID (optional; required for Custom model)<input value={providerModelId} onChange={(event) => setProviderModelId(event.target.value)} placeholder="e.g. provider/model-name"/></label>
+        <div className="cm-providerHint"><b>Connected providers</b><div>{providerOptions.map((provider) => <div className="cm-connectedRow" key={provider.id}><span className="cm-brandMark" style={{ "--brand": provider.accent } as React.CSSProperties}>{provider.icon}</span><span>{provider.name}</span><small>{connections[provider.id] ? "Connected" : "Not connected"}</small>{connections[provider.id] && <button onClick={() => setConnections((current) => { const copy = { ...current }; delete copy[provider.id]; return copy; })}>Remove</button>}</div>)}</div></div>
         {testMessage && <p className="cm-testMessage">{testMessage}</p>}
-        
+        <div className="cm-modalActions"><button className="cm-testButton" onClick={discoverProviderModels} disabled={testing}>Discover models</button><button className="cm-testButton" onClick={testConnection} disabled={testing}>{testing ? "Testing…" : "Test connection"}</button><button className="cm-saveButton" onClick={saveConnection}>Save provider</button></div>
         <p className="cm-securityNote">Security note: this prototype stores keys only in live component state; refreshing the page clears them. It is not an encrypted multi-user credential vault. Never deploy with shared credentials.</p>
       </section></div>}
     </section>
