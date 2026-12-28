@@ -61,7 +61,7 @@ The main composer opens in **Universal Web Search** mode. The separate Web Searc
 
 - `data/search-engines.ts` is the internal discovery registry. It preserves the user's search-engine directory as backend/catalogue data; it is not a user-facing list of tabs.
 - `app/api/search/route.ts` fans a query out to configured direct adapters (SerpApi-backed Google/Bing/DuckDuckGo/Yahoo/Yandex/Baidu/Naver, Brave, Kagi, Tavily, Exa, custom JSON) and an optional SearXNG metasearch instance.
-- SearXNG can query the engines enabled in its own configuration. Current upstream documentation lists 262 supported engines and 80 enabled by default; the actual set depends on the deployed instance configuration.
+- SearXNG can query the engines enabled in its own configuration. The upstream engine catalogue and enabled defaults evolve; the actual set depends on the deployed instance configuration and the health/availability of each upstream search service.
 - Results are normalized and deduplicated across every query and adapter by canonical URL (tracking parameters and fragments removed). A duplicate becomes one result with the union of its `sources` values, so source attribution is retained instead of hiding where duplicates were found.
 - Failed adapters are reported separately; one failing source does not discard successful results.
 - Search engine names and source attribution belong on each result, not in a separate Web Search tab.
@@ -69,10 +69,13 @@ The main composer opens in **Universal Web Search** mode. The separate Web Searc
 ### Run SearXNG locally
 
 1. Install Docker Desktop.
-2. Change `searxng/settings.yml`'s `server.secret_key` to a long random secret.
+2. Copy `.env.example` to `.env` and replace `SEARXNG_SECRET` with a long random secret. The Compose file injects it into SearXNG; do not commit the real `.env` file.
 3. Start it with `docker compose -f docker-compose.searxng.yml up -d`.
-4. Set `SEARXNG_URL=http://127.0.0.1:8080` in the OmniSearch server environment and restart the app.
-5. Ensure JSON is enabled in `search.formats`; SearXNG returns 403 when JSON output is not enabled.
+4. Keep `SEARXNG_URL=http://127.0.0.1:8080` in the OmniSearch server environment and restart the app. The example environment file includes this value for local development.
+5. JSON is enabled in `searxng/settings.yml`; SearXNG returns 403 if JSON output is not enabled.
+6. Run a search in OmniSearch. Results retain the individual SearXNG engine names in their source labels, and duplicates across AI-planned query batches are merged by canonical URL.
+
+The included Compose service binds to `127.0.0.1` and is intended for local use. Do not expose it as an unrestricted public service. A shared/public instance needs access control, rate limiting backed by Valkey, resource limits and monitoring. For a Vercel deployment, use a separately hosted, reachable HTTPS instance and protect both it and the OmniSearch search endpoint against abuse.
 
 For a hosted Vercel deployment, `SEARXNG_URL` must point to a reachable HTTPS SearXNG service; Vercel cannot access your desktop's localhost. Keep the SearXNG instance private or protected against abuse. Do not expose an unrestricted public metasearch endpoint.
 
@@ -97,3 +100,9 @@ For a hosted Vercel deployment, `SEARXNG_URL` must point to a reachable HTTPS Se
 - **NVIDIA Build / NIM** is available in the provider selector through NVIDIA's OpenAI-compatible hosted API at `https://integrate.api.nvidia.com/v1`. Add a personal NVIDIA Developer API key, then use **Discover models**. NVIDIA documents free hosted API access for development/prototyping; it is not a promise of unlimited or production-free inference.
 - **Cloudflare Workers AI** is available through the provider selector and uses the OpenAI-compatible Chat Completions API. In Manage API Keys, paste a Cloudflare API token and set the endpoint to `https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1`. **Discover models** reads the account's Workers AI model catalog and returns `@cf/` model IDs. The Workers Free plan includes 10,000 Neurons/day; some models require a paid plan, so check the model's pricing/availability before use.
 - Both providers are placed in the free-first section, before paid providers. Credentials and quotas are controlled by the providers; OmniSearch does not subsidize inference.
+
+
+### SearXNG integration and licensing
+
+OmniSearch communicates with SearXNG through its documented HTTP search API; it does not vendor or copy SearXNG's Python engine implementation. SearXNG is a separate AGPL-3.0-licensed service. If you modify or redistribute SearXNG itself, review the upstream license and corresponding source-disclosure obligations. Keep the upstream service and its notices intact.
+
